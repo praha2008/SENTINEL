@@ -29,6 +29,16 @@ class ProfileStore(context: Context) {
         get() = prefs.getString("bank", null)
         set(v) { prefs.edit().putString("bank", v).apply() }
 
+    /** Opt-in: also read bank SMS from the inbox when the app opens (catches what was missed). */
+    private val _inboxScan = MutableStateFlow(prefs.getBoolean("inboxScan", false))
+    val inboxScan: StateFlow<Boolean> = _inboxScan
+    fun setInboxScan(on: Boolean) { prefs.edit().putBoolean("inboxScan", on).apply(); _inboxScan.value = on }
+
+    /** Newest SMS time already looked at by the inbox check (epoch ms; 0 = never). */
+    var inboxScannedUpTo: Long
+        get() = prefs.getLong("inboxScannedUpTo", 0)
+        set(v) { prefs.edit().putLong("inboxScannedUpTo", v).apply() }
+
     private fun read(): Profile = Profile(
         name = prefs.getString("name", "") ?: "",
         monthlyLimit = Paise(prefs.getLong("monthlyLimit", 300_000)),
@@ -70,5 +80,6 @@ class ProfileStore(context: Context) {
         prefs.edit().clear().putString("theme", theme.name).apply()
         _profile.value = read()
         _onboarded.value = false
+        _inboxScan.value = false
     }
 }

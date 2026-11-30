@@ -1,6 +1,9 @@
 package app.sentinel.ui
 
+import android.content.ComponentName
 import android.content.Intent
+import android.service.notification.NotificationListenerService
+import app.sentinel.capture.CaptureListener
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -22,6 +25,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val theme by vm.theme.collectAsStateWithLifecycle()
             SentinelTheme(theme) { Root(vm) }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.scanInbox()
+        // If the phone stopped the listener, ask Android to connect it again.
+        if (hasListenerAccess(this)) runCatching {
+            NotificationListenerService.requestRebind(ComponentName(this, CaptureListener::class.java))
         }
     }
 

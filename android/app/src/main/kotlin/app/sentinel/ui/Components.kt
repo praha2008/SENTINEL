@@ -122,29 +122,55 @@ fun AmountField(value: String, onValue: (String) -> Unit, label: String, modifie
     )
 }
 
-/** One record in a list: emoji, payee, category/friend line, amount (red out, green in). */
+/** Money out (−) or in (+) for one record, as it shows in lists. A bill a friend paid moves only your share. */
+fun flowOf(t: Txn): Paise = when {
+    t.paidByPersonId != null -> -t.mySpend
+    t.isDebit -> -t.amount
+    else -> t.amount
+}
+
+/** What happened, in words: "Paid", "Received", "Lent", ... */
+fun actionLabel(t: Txn): String = when (t.nature) {
+    Nature.EXPENSE -> if (t.paidByPersonId != null) "Paid for you" else "Paid"
+    Nature.RECEIVED -> "Received"
+    Nature.INCOME -> "Allowance / salary"
+    Nature.REFUND -> "Refund"
+    Nature.LOAN_GIVEN -> "Lent"
+    Nature.BORROWED -> "Borrowed"
+    Nature.REPAYMENT -> "Paid back"
+    Nature.REIMBURSEMENT -> "Got back"
+    Nature.TRANSFER_OUT -> "To own account"
+    Nature.TRANSFER_IN -> "From own account"
+}
+
+@Composable
+fun signed(p: Paise, colorIn: Color = LocalSkin.current.good, colorOut: Color = LocalSkin.current.text): Pair<String, Color> =
+    when {
+        p.isNegative -> "−${money(-p)}" to colorOut
+        p.isPositive -> "+${money(p)}" to colorIn
+        else -> money(p) to LocalSkin.current.muted
+    }
+
+/** One record: who, what happened, category, friends involved; amount and time on the right. */
 @Composable
 fun TxnRow(t: Txn, s: AppState, onClick: () -> Unit) {
     val skin = LocalSkin.current
-    val sign = if (t.isDebit) "-" else "+"
-    val color = when {
-        t.nature == Nature.EXPENSE -> skin.text
-        t.isDebit -> skin.muted
-        else -> skin.good
-    }
+    val (amountText, amountColor) = signed(flowOf(t))
     val person = s.person(t.personId ?: t.paidByPersonId)
     val sub = buildList {
-        if (t.nature == Nature.EXPENSE) add(t.category.label) else add(t.nature.label)
-        person?.let { add(if (t.paidByPersonId != null) "paid by ${it.name}" else it.name) }
+        add(actionLabel(t))
+        if (t.nature == Nature.EXPENSE || t.nature == Nature.REFUND) add(t.category.label)
+        person?.let { if (t.paidByPersonId != null) add("by ${it.name}") else if (t.counterparty != it.name) add(it.name) }
         if (t.splits.isNotEmpty()) add("split ${t.splits.size + 1} ways")
-        add(timeLabel(t, s.profile.zone))
+        t.note?.let { add(it) }
     }.joinToString(" · ")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(skin.cardHigh), contentAlignment = Alignment.Center) {
-            Text(t.category.emoji, fontSize = 18.sp)
+        Box(Modifier.size(40.dp).clip(CircleShape).background(if (t.isDebit) skin.cardHigh else skin.good.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center) {
+            Text(if (t.isDebit || t.nature == Nature.REFUND) t.category.emoji else "💰", fontSize = 18.sp)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -157,12 +183,14 @@ fun TxnRow(t: Txn, s: AppState, onClick: () -> Unit) {
                         modifier = Modifier.border(1.dp, skin.warn, RoundedCornerShape(6.dp)).padding(horizontal = 4.dp))
                 }
             }
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = skin.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = skin.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text("$sign${money(t.amount)}", style = Figures, color = color)
-            if (t.myShare != null && t.isExpense) Text("mine ${money(t.myShare!!)}", style = MaterialTheme.typography.bodySmall, color = skin.muted)
+            Text(amountText, style = Figures, color = amountColor)
+            Text(timeLabel(t, s.profile.zone), style = MaterialTheme.typography.bodySmall, color = skin.muted)
+            if (t.myShare != null && t.isExpense && t.paidByPersonId == null)
+                Text("your share ${money(t.myShare!!)}", style = MaterialTheme.typography.bodySmall, color = skin.muted)
         }
     }
 }

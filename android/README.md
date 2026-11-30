@@ -9,18 +9,20 @@ No account, no server, and no internet permission.
 
 | | |
 |---|---|
-| **Asks before it adds** | When your bank's SMS (or a GPay / Navi / PhonePe alert) arrives, SENTINEL shows *"You spent ₹300 at Geetham, right?"* with **Yes / No / Edit**. Yes adds it to today and tells you what's left. No removes it. |
+| **Asks before it adds** | When your bank's SMS (or a GPay / Navi / PhonePe alert) arrives, SENTINEL shows *"You spent ₹300 at Geetham, right?"* or *"You received ₹20 from Rahul, right?"* with **Yes / No / Edit**. Yes adds it and tells you what's left. No removes it. |
+| **Never misses one** | It doesn't need to run all day: Android wakes it for each new notification, and (opt-in) it re-checks your bank SMS inbox every time you open it and every few hours, asking about anything it missed. |
+| **Money in counts too** | Give ₹30, get ₹20 back from someone: ₹2,990 of ₹3,000 left. Your allowance or salary itself doesn't raise the limit. |
 | **Your own limit** | Everyone sets their own monthly limit and the day their month restarts (allowance or salary day). Home shows what's left, a safe amount for today, and whether you're spending faster than planned. |
 | **Full control** | Add, edit and delete any record: amount, type, payee, category, date, note, who it was for. Rename a payee once (*"call this UPI id Geetham"*) and later payments use that name. |
 | **Friends & splits** | Split a bill equally, record "a friend paid for me", lend, borrow, settle up. SENTINEL reminds you every few days about money you owe or are owed, and mentions it when you spend (*"And you already owe Rahul ₹200."*). |
-| **Scan & Pay** | Scan any UPI QR (or pick a friend / type a UPI id), enter the amount and see *"You'll still have ₹2,600"* before paying. Then it opens GPay, Navi or any UPI app with everything filled in. SENTINEL never moves money itself. |
+| **Scan & Pay** | Scan any UPI QR (or pick a friend, type a UPI id or a mobile number), enter the amount and see *"You'll still have ₹2,600"* before paying. Then it opens GPay, Navi or any UPI app with everything filled in. SENTINEL never moves money itself. |
 | **Backup & reset** | Save a backup file anywhere (Drive, WhatsApp to yourself), restore it on a new phone, or reset everything. |
-| **Two looks** | *Spider*: dark with red and blue and an animated web. *JARVIS*: navy and cyan HUD rings. |
+| **Two looks** | *Spider*: dark with red and blue, an animated web, and a small web that shoots open wherever you touch. *JARVIS*: navy and cyan HUD rings. |
 
 ## Privacy
 
 - **No `INTERNET` permission.** The app can't send your data anywhere. (Android's own phone backup may include it if you've turned that on.)
-- **No `READ_SMS`, no accessibility service.** SENTINEL only sees the notifications your SMS app already shows, after you turn on *Notification access*.
+- **No accessibility service.** Live capture uses the notifications your SMS app already shows, after you turn on *Notification access*. `READ_SMS` is used only if you turn on the inbox check, and then only messages from bank-style senders are read.
 - Only bank-style senders (`AD-INDBNK`, `VM-SBIUPI`, ...) and known payment apps are looked at. Chats, OTPs and offers are dropped before parsing. **Message text is never stored**, only a fingerprint so the same message isn't counted twice.
 
 ## How capture works
@@ -45,7 +47,8 @@ toward the month, so the budget is never more optimistic than reality.
 
 ## How the money is counted
 
-- Only **spending** counts against your limit: your share of a bill, minus refunds.
+- Only **spending** counts against your limit: your share of a bill, minus refunds, minus money people sent you.
+- Your allowance / salary doesn't add to the limit (the limit already plans for it). A credit of at least half your limit, or one that says "salary" / "stipend", is treated as allowance; you can change any record.
 - Paying a friend back, lending, borrowing and moving money between your own accounts are not spending, so nothing is double counted.
 - *Left this month* = the smaller of (limit − spent) and, if you entered your balance, (money in account − emergency reserve − what you owe friends).
 
@@ -65,8 +68,8 @@ Requirements: JDK 17+, Android SDK 35 (Android Studio sets this up).
 
 ```bash
 cd android
-./gradlew :core:test                # 43 pure-Kotlin tests, no Android needed
-./gradlew :app:testDebugUnitTest    # 11 Robolectric tests: database, SMS → notification → Yes/No, every screen
+./gradlew :core:test                # 46 pure-Kotlin tests, no Android needed
+./gradlew :app:testDebugUnitTest    # 13 Robolectric tests: database, SMS → notification → Yes/No, every screen
 ./gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease      # signed with your key if keystore.properties exists
 ```
@@ -92,5 +95,6 @@ signed with the debug key.
 ## Limitations
 
 - UPI apps decide whether to accept a payment opened from another app. If one refuses, scan the QR in that app; SENTINEL still catches the bank SMS.
+- Google Play Protect blocks installing, from outside the Play Store, any app that asks for SMS or notification access (India's enhanced fraud protection). Install steps are in [INSTALL_ANDROID.md](../docs/INSTALL_ANDROID.md); the lasting fix is publishing on the Play Store.
 - Some phone makers (OnePlus, Xiaomi, Oppo, Vivo, Realme) stop background apps aggressively. Set *Battery → SENTINEL → Don't optimise* so capture keeps working.
 - A bank whose SMS format isn't recognised is simply not captured; add those spends by hand (and share the format, with numbers removed, so a template can be added).

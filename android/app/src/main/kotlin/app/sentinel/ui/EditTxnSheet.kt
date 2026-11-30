@@ -61,7 +61,8 @@ import java.time.ZoneOffset
 /** The order and wording of record types in the editor. */
 private val KINDS = listOf(
     Nature.EXPENSE to "Spent",
-    Nature.INCOME to "Got money",
+    Nature.RECEIVED to "Got money",
+    Nature.INCOME to "Allowance / salary",
     Nature.REFUND to "Refund",
     Nature.LOAN_GIVEN to "Lent a friend",
     Nature.BORROWED to "Borrowed",
@@ -70,6 +71,18 @@ private val KINDS = listOf(
     Nature.TRANSFER_OUT to "To my other account",
     Nature.TRANSFER_IN to "From my other account",
 )
+
+/** What each type does to your month, in one line. */
+private fun kindHint(n: Nature): String? = when (n) {
+    Nature.EXPENSE -> "Counts against your monthly limit."
+    Nature.RECEIVED -> "Adds back to what you can spend this month."
+    Nature.INCOME -> "Your limit already plans for this, so it doesn't change it."
+    Nature.REFUND -> "Takes this off your spending."
+    Nature.LOAN_GIVEN -> "Not spending: they owe you this."
+    Nature.BORROWED -> "Not income: you owe them this."
+    Nature.REPAYMENT, Nature.REIMBURSEMENT -> "Settles money between you and a friend. Not spending."
+    Nature.TRANSFER_OUT, Nature.TRANSFER_IN -> "Your own money moving between accounts. Not counted."
+}
 
 private fun sourceLabel(s: Source) = when (s) {
     Source.SMS -> "bank SMS"
@@ -140,6 +153,7 @@ fun EditTxnSheet(vm: AppViewModel, s: AppState, target: EditTarget, onDismiss: (
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 KINDS.forEach { (n, label) -> FilterChip(selected = nature == n, onClick = { nature = n; error = null }, label = { Text(label) }) }
             }
+            kindHint(nature)?.let { Text(it, color = skin.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
             Spacer(Modifier.height(8.dp))
 
             OutlinedTextField(name, { name = it }, label = { Text(if (nature.isDebit) "Paid to (shop or person)" else "From") },
@@ -245,7 +259,7 @@ fun EditTxnSheet(vm: AppViewModel, s: AppState, target: EditTarget, onDismiss: (
                         counterparty = name.trim().ifEmpty { person?.name },
                         category = when {
                             isExpense || nature == Nature.REFUND -> category
-                            nature == Nature.INCOME -> Category.INCOME
+                            nature == Nature.INCOME || nature == Nature.RECEIVED -> Category.INCOME
                             else -> Category.TRANSFER
                         },
                         purpose = when {

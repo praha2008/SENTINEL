@@ -174,4 +174,27 @@ class SmsParserTest {
         assertNull(Paise.parse("12.345"))
         assertNull(Paise.parse("abc"))
     }
+
+    @Test fun `money received from someone, in bank SMS and payment-app alerts`() {
+        val cases = listOf(
+            Triple("AD-INDBNK", "Your A/c *1234 is credited with Rs.20.00 on 30-11-26 by UPI/RAHUL K. RRN 977500000612 - Indian Bank", "Rahul K"),
+            Triple("AD-INDBNK", "Rs.20.00 credited to your A/c *1234 by UPI from RAHUL K on 30-11-26. UPI Ref 123456789012 -Indian Bank", "Rahul K"),
+            Triple("VM-SBIUPI", "Dear SBI User, your A/c X1234-credited by Rs.20.00 on 30Nov26 transfer from RAHUL K Ref No 123456789012 -SBI", "Rahul K"),
+            Triple("AX-HDFCBK", "Rs.20.00 credited to a/c **1234 on 30-11-26 by a/c linked to VPA rahul@okaxis (UPI Ref No 123456789012).", "Rahul"),
+            Triple("Google Pay", "Rahul K paid you ₹20.00", "Rahul K"),
+            Triple("Google Pay", "₹20.00 received from Rahul K", "Rahul K"),
+            Triple("Navi", "Payment received. You've received ₹20 from RAHUL K", "Rahul K"),
+            Triple("PhonePe", "Received ₹20 from Rahul K", "Rahul K"),
+        )
+        for ((sender, text, party) in cases) {
+            val p = parse(text, sender)
+            assertEquals(Direction.CREDIT, p.direction, text)
+            assertEquals(rs("20"), p.amount, text)
+            assertEquals(party, p.counterparty, text)
+            assertTrue(p.confidence >= 0.5, text)
+        }
+        val navi = parse("Payment successful. You've paid ₹30 to Hotel Geetham", "Navi")
+        assertEquals(Direction.DEBIT, navi.direction)
+        assertEquals("Hotel Geetham", navi.counterparty)
+    }
 }

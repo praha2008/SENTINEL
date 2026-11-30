@@ -7,7 +7,9 @@ import java.time.ZoneId
 /**
  * What a money movement *means*, separate from which way the cash went.
  *
- * Only [EXPENSE] counts as spending (minus [REFUND]s) and only [INCOME] counts as income.
+ * Spending = [EXPENSE] minus [REFUND]s minus money [RECEIVED] from people (give ₹30, get ₹20
+ * back from someone: you've spent ₹10). [INCOME] is your allowance / salary: your monthly
+ * limit already plans for it, so it never adds to what you can spend.
  * Loans, paybacks and transfers move cash between you and friends or your own accounts,
  * so they never inflate "spent" or "earned". That is how the app avoids double counting.
  */
@@ -16,7 +18,8 @@ enum class Nature(val isDebit: Boolean, val label: String) {
     LOAN_GIVEN(true, "Lent"),            // I gave a friend money; they owe me
     REPAYMENT(true, "Paid back"),        // I paid a friend back what I owed
     TRANSFER_OUT(true, "Moved out"),     // to my own other account / wallet
-    INCOME(false, "Income"),
+    INCOME(false, "Allowance / salary"),
+    RECEIVED(false, "Received"),         // someone sent me money: adds back to this month
     REFUND(false, "Refund"),             // money back on something I bought
     REIMBURSEMENT(false, "Got back"),    // a friend paid me back
     BORROWED(false, "Borrowed"),         // a friend lent me money; I owe them

@@ -89,6 +89,9 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
     var person by remember { mutableStateOf<Person?>(null) }
     var amount by remember { mutableStateOf("") }
     var typing by remember { mutableStateOf(false) }
+    var phoneMode by remember { mutableStateOf(false) }
+    var phone by remember { mutableStateOf("") }
+    var phoneName by remember { mutableStateOf("") }
     var typed by remember { mutableStateOf("") }
     var repaying by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf(Category.OTHER) }
@@ -97,7 +100,8 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
 
     fun choose(t: UpiTarget, p: Person? = null, amt: Paise? = null) {
         target = t
-        person = p ?: s.people.firstOrNull { it.upiId?.lowercase() == t.vpa }
+        person = p ?: if (t.isPhone) s.people.firstOrNull { it.phone?.let(::tenDigits) == t.vpa }
+            else s.people.firstOrNull { it.upiId?.lowercase() == t.vpa }
         (amt ?: t.amount)?.let { amount = it.editable() }
         val owed = person?.let { s.balances[it.id] }?.takeIf { it.isNegative }
         repaying = owed != null
@@ -116,7 +120,7 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
         val t = target ?: return@LaunchedEffect
         // Same category as the last payment to this UPI id, else the usual guess from the name.
         category = s.txns.firstOrNull { it.upiId == t.vpa && it.isExpense }?.category
-            ?: vm.repo.suggestCategory(t.name, t.vpa, false).let { if (it == Category.INCOME || it == Category.TRANSFER) Category.OTHER else it }
+            ?: vm.repo.suggestCategory(t.name, t.vpa.takeUnless { t.isPhone }, false).let { if (it == Category.INCOME || it == Category.TRANSFER) Category.OTHER else it }
     }
 
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hasCamera = it }
@@ -136,7 +140,19 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
 
         val t = target
         if (t == null) {
-            if (!typing) {
+            if (phoneMode) {
+                OutlinedTextField(phone, { phone = it.filter { c -> c.isDigit() || c == '+' || c == ' ' }.take(16) }, label = { Text("Mobile number") },
+                    placeholder = { Text("98765 43210") }, singleLine = true, prefix = { Text("+91 ") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(phoneName, { phoneName = it }, label = { Text("Name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                Button(enabled = tenDigits(phone) != null, onClick = {
+                    val n = tenDigits(phone)!!
+                    val friend = s.people.firstOrNull { it.phone?.let(::tenDigits) == n }
+                    if (friend?.upiId != null) choose(UpiTarget(friend.upiId!!, friend.name), friend)
+                    else choose(UpiTarget(n, phoneName.trim().ifEmpty { friend?.name }), friend)
+                }) { Text("Next") }
+            } else if (!typing) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(24.dp)).border(2.dp, skin.accent.copy(alpha = 0.6f), RoundedCornerShape(24.dp)),
                     contentAlignment = Alignment.Center) {
                     if (hasCamera) {
@@ -168,7 +184,8 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
                 OutlinedButton(onClick = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                     Icon(Icons.Rounded.Image, null); Text(" QR from gallery")
                 }
-                OutlinedButton(onClick = { typing = !typing }) { Text(if (typing) "Scan instead" else "Type UPI id") }
+                OutlinedButton(onClick = { typing = !typing; phoneMode = false }) { Text(if (typing) "Scan instead" else "Type UPI id") }
+                OutlinedButton(onClick = { phoneMode = !phoneMode; typing = false }) { Text(if (phoneMode) "Scan instead" else "Mobile number") }
             }
             val payable = s.people.filter { it.upiId != null }
             if (payable.isNotEmpty()) {
@@ -193,9 +210,9 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(shownName, style = MaterialTheme.typography.titleMedium)
-                    Text(t.vpa, color = skin.muted, style = MaterialTheme.typography.bodySmall)
+                    Text(if (t.isPhone) "Mobile +91 ${t.vpa}" else t.vpa, color = skin.muted, style = MaterialTheme.typography.bodySmall)
                 }
-                TextButton(onClick = { target = null; person = null; amount = ""; typing = false }) { Text("Change") }
+                TextButton(onClick = { target = null; person = null; amount = ""; typing = false; phoneMode = false }) { Text("Change") }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -243,27 +260,41 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
             val apps = remember { upiApps(ctx) }
             val preferred = apps.filter { it.second in setOf(Upi.APPS["Google Pay"], Upi.APPS["Navi"]) }
             fun launch(pkg: String?) {
+                if (t.isPhone) {
+                    // UPI links need a UPI id, so for a mobile number we open the app with the number copied:
+                    // GPay, Navi, PhonePe and Paytm all have "Pay phone number" / "Pay contacts".
+                    val cm = ctx.getSystemService(ClipboardManager::class.java)
+                    cm.setPrimaryClip(ClipData.newPlainText("Mobile number", t.vpa))
+                    val open = pkg?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
+                    if (open == null) { vm.say("Couldn't open that app"); return }
+                    vm.say("Number copied. In the app, choose \"Pay phone number\" and paste it.")
+                    runCatching { payLauncher.launch(open) }
+                    burst.fire()
+                    return
+                }
                 val uri = Uri.parse(Upi.payUri(t, amt, note = "SENTINEL"))
                 val intent = Intent(Intent.ACTION_VIEW, uri).apply { pkg?.let { setPackage(it) } }
                 val chooser = if (pkg == null) Intent.createChooser(intent, "Pay with") else intent
                 runCatching { payLauncher.launch(chooser) }.onFailure { vm.say("Couldn't open a UPI app") }
                 burst.fire()
             }
-            preferred.forEach { (label, pkg) ->
+            (if (t.isPhone) apps else preferred).forEach { (label, pkg) ->
                 Button(onClick = { launch(pkg) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = if (pc.verdict == Verdict.OVER) skin.bad else skin.accent)) {
-                    Text("Pay ${money(amt)} with $label")
+                    Text(if (t.isPhone) "Pay ${money(amt)} in $label" else "Pay ${money(amt)} with $label")
                 }
             }
-            OutlinedButton(onClick = { launch(null) }, modifier = Modifier.fillMaxWidth()) {
+            if (!t.isPhone) OutlinedButton(onClick = { launch(null) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (preferred.isEmpty()) "Pay ${money(amt)} with a UPI app" else "Other UPI app")
             }
+            if (t.isPhone && apps.isEmpty()) Text("No UPI app found on this phone.", color = skin.warn)
             TextButton(onClick = {
                 val cm = ctx.getSystemService(ClipboardManager::class.java)
-                cm.setPrimaryClip(ClipData.newPlainText("UPI id", t.vpa))
-                vm.say("UPI id copied")
-            }) { Icon(Icons.Rounded.ContentCopy, null); Text(" Copy UPI id") }
-            Text("If your UPI app refuses the payment, open it and scan the QR there. SENTINEL still catches the bank SMS.",
+                cm.setPrimaryClip(ClipData.newPlainText(if (t.isPhone) "Mobile number" else "UPI id", t.vpa))
+                vm.say(if (t.isPhone) "Number copied" else "UPI id copied")
+            }) { Icon(Icons.Rounded.ContentCopy, null); Text(if (t.isPhone) " Copy number" else " Copy UPI id") }
+            Text(if (t.isPhone) "The app shows the name registered to this number before you pay, so check it's the right person."
+                else "If your UPI app refuses the payment, open it and scan the QR there. SENTINEL still catches the bank SMS.",
                 color = skin.muted, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(24.dp))
@@ -281,10 +312,11 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
                 TextButton(onClick = {
                     val p = person
                     if (repaying && p != null) vm.settleUp(p, amt, theyPaidMe = false, source = Source.SCAN_PAY)
-                    else vm.saveTxn(Txn(amount = amt, nature = Nature.EXPENSE, occurredAt = Instant.now(), counterparty = name, upiId = t.vpa,
+                    else vm.saveTxn(Txn(amount = amt, nature = Nature.EXPENSE, occurredAt = Instant.now(), counterparty = name, upiId = t.vpa.takeUnless { t.isPhone },
+                        note = if (t.isPhone) "Mobile +91 ${t.vpa}" else null,
                         category = category, purpose = if (p == null) Purpose.ME else if (p.isFamily) Purpose.FAMILY else Purpose.FRIENDS,
                         personId = p?.id, source = Source.SCAN_PAY), null, false)
-                    askedResult = false; target = null; person = null; amount = ""
+                    askedResult = false; target = null; person = null; amount = ""; phoneMode = false; phone = ""; phoneName = ""
                     burst.fire(); done()
                 }) { Text("Yes, add it") }
             },
@@ -297,8 +329,17 @@ fun ScanPayScreen(vm: AppViewModel, s: AppState, done: () -> Unit) {
 
 /** The name you gave this UPI id, else a friend's name, the QR's name, or the name on your last payment to it. */
 private fun payeeName(s: AppState, t: UpiTarget, person: Person?): String =
-    s.payeeNames[PayeeKey(PayeeKey.Type.UPI, t.vpa)] ?: person?.name ?: t.name
+    if (t.isPhone) person?.name ?: t.name ?: "+91 ${t.vpa}" else s.payeeNames[PayeeKey(PayeeKey.Type.UPI, t.vpa)] ?: person?.name ?: t.name
         ?: s.txns.firstOrNull { it.upiId == t.vpa && !it.counterparty.isNullOrBlank() }?.counterparty ?: t.vpa
+
+/** A payee typed as a mobile number is kept as its 10 digits in [UpiTarget.vpa]. */
+private val UpiTarget.isPhone get() = vpa.length == 10 && vpa.all { it.isDigit() }
+
+/** "+91 98765 43210" -> "9876543210"; null if it isn't an Indian mobile number. */
+fun tenDigits(raw: String): String? {
+    val d = raw.filter { it.isDigit() }.let { if (it.length == 12 && it.startsWith("91")) it.drop(2) else if (it.length == 11 && it.startsWith("0")) it.drop(1) else it }
+    return d.takeIf { it.length == 10 && it.first() in '6'..'9' }
+}
 
 /** UPI apps installed on this phone, as (label, package). Google Pay and Navi first. */
 private fun upiApps(ctx: android.content.Context): List<Pair<String, String>> {
