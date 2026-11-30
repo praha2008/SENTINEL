@@ -1,0 +1,140 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ themes
+   Colors are RGB triplets so Tailwind can apply opacity (bg-accent/10).
+   JARVIS (default): cyan/blue HUD with restrained crimson accents.
+   SPIDER: crimson/black with a cool blue secondary.                         */
+:root,
+[data-theme='jarvis'] {
+  --bg: 5 7 13;
+  --surface: 11 18 32;
+  --raised: 16 26 46;
+  --line: 56 189 248;
+  --ink: 226 236 248;
+  --muted: 140 158 184;
+  --faint: 82 98 124;
+  --accent: 34 211 238;
+  --accent-2: 59 130 246;
+  --crimson: 225 29 72;
+  --good: 16 185 129;
+  --warn: 245 158 11;
+  --bad: 244 63 94;
+  --glow-a: 34 211 238;
+  --glow-b: 225 29 72;
+  /* chart series (validated for the dark surface: CVD + contrast) */
+  --series-1: #0ea5e9;
+  --series-2: #e11d48;
+  --series-3: #8b5cf6;
+  color-scheme: dark;
+}
+
+[data-theme='spider'] {
+  --bg: 8 5 8;
+  --surface: 22 12 18;
+  --raised: 34 17 26;
+  --line: 244 63 94;
+  --ink: 244 232 236;
+  --muted: 176 146 156;
+  --faint: 118 88 98;
+  --accent: 244 63 94;
+  --accent-2: 190 18 60;
+  --crimson: 56 189 248;
+  --glow-a: 244 63 94;
+  --glow-b: 59 130 246;
+  --series-1: #e11d48;
+  --series-2: #0ea5e9;
+  --series-3: #8b5cf6;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-bg font-sans text-ink;
+    background-color: rgb(var(--bg));
+    min-height: 100vh;
+    background-image:
+      radial-gradient(1200px 600px at 85% -10%, rgb(var(--glow-a) / 0.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgb(var(--glow-b) / 0.05), transparent 60%);
+    background-attachment: fixed;
+  }
+  /* faint HUD grid behind everything */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgb(var(--line) / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--line) / 0.035) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 80%);
+    z-index: 0;
+  }
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+  }
+  ::selection {
+    background: rgb(var(--accent) / 0.3);
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+  input, select, textarea {
+    color-scheme: dark;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--line) / 0.25) transparent;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply relative rounded-2xl border border-line/10 bg-surface/70 shadow-panel backdrop-blur-xl;
+  }
+  .panel-hud::after {
+    /* subtle corner brackets — the HUD signature, kept quiet */
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 1rem;
+    pointer-events: none;
+    background:
+      linear-gradient(rgb(var(--accent) / 0.55), rgb(var(--accent) / 0.55)) top left / 14px 1px no-repeat,
+      linear-gradient(rgb(var(--accent) / 0.55), rgb(var(--accent) / 0.55)) top left / 1px 14px no-repeat,
+      linear-gradient(rgb(var(--accent) / 0.55), rgb(var(--accent) / 0.55)) bottom right / 14px 1px no-repeat,
+      linear-gradient(rgb(var(--accent) / 0.55), rgb(var(--accent) / 0.55)) bottom right / 1px 14px no-repeat;
+  }
+  .label {
+    @apply text-[11px] font-medium uppercase tracking-[0.14em] text-muted;
+  }
+  .num {
+    @apply font-display tabular-nums tracking-tight;
+  }
+  .input {
+    @apply h-10 w-full rounded-xl border border-line/15 bg-bg/60 px-3 text-sm text-ink placeholder:text-faint
+      transition focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium;
+  }
+  .table-row {
+    @apply border-b border-line/[0.07] transition-colors hover:bg-raised/50;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

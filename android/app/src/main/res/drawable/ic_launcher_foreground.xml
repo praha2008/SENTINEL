@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original mark: a shield with a spider-web pattern (no third-party artwork). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#E3242B"
+        android:pathData="M54,26 L78,35 L78,54 C78,68 67,79 54,84 C41,79 30,68 30,54 L30,35 Z" />
+    <!-- web spokes -->
+    <path android:fillColor="#00000000" android:strokeColor="#0B0B12" android:strokeWidth="1.6"
+        android:pathData="M54,55 L54,29 M54,55 L75,37 M54,55 L76,58 M54,55 L66,77 M54,55 L42,77 M54,55 L32,58 M54,55 L33,37" />
+    <!-- web rings -->
+    <path android:fillColor="#00000000" android:strokeColor="#0B0B12" android:strokeWidth="1.6"
+        android:pathData="M54,47 Q58,49 61,49 Q61,53 62,56 Q59,59 58,62 Q54,61 50,62 Q49,59 46,56 Q47,53 47,49 Q50,49 54,47 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#0B0B12" android:strokeWidth="1.6"
+        android:pathData="M54,38 Q61,42 68,43 Q68,51 70,57 Q64,63 62,70 Q54,68 46,70 Q44,63 38,57 Q40,51 40,43 Q47,42 54,38 Z" />
+</vector>
