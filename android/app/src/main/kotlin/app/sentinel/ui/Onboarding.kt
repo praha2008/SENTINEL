@@ -145,6 +145,10 @@ fun Onboarding(vm: AppViewModel) {
                         Text("On OnePlus, Oppo, Realme, Xiaomi and Vivo phones also set Battery → SENTINEL → \"Don't optimise\" " +
                             "(or allow background activity), otherwise the phone may stop SENTINEL in the background.",
                             color = skin.warn, style = MaterialTheme.typography.bodySmall)
+                        Text("If Android says \"App was denied access\" or \"Restricted setting\": open SENTINEL's app settings, " +
+                            "tap ⋮ (top right) → \"Allow restricted settings\", then turn on notification access again. " +
+                            "Android does this for every app installed outside the Play Store.",
+                            color = skin.warn, style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { openAppSettings(ctx) }) { Text("Open SENTINEL's app settings") }
                     }
                 }

@@ -120,6 +120,8 @@ fun SettingsScreen(vm: AppViewModel, s: AppState) {
         Panel {
             PermissionRow("Notification access", if (listener) "On. Bank SMS and payment alerts are being read." else
                 "Off. Turn it on so SENTINEL sees bank SMS and GPay / Navi alerts.", listener, "Turn on") { openListenerSettings(ctx) }
+            if (!listener) Text("\"App was denied access\"? App settings → ⋮ (top right) → \"Allow restricted settings\", then try again.",
+                color = skin.warn, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
             if (Build.VERSION.SDK_INT >= 33)
                 PermissionRow("Show notifications", "For the Yes / No question and friend reminders.", notify, "Allow") {
                     askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
