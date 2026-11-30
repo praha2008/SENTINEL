@@ -7,10 +7,10 @@ import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import app.sentinel.SentinelApp
 import app.sentinel.core.CapturePolicy
-import app.sentinel.core.budget.Periods
 import app.sentinel.core.model.Source
 import app.sentinel.core.model.Txn
 import app.sentinel.data.CaptureOutcome
+import app.sentinel.notify.Notifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,12 +20,16 @@ import java.time.Instant
 
 /**
  * The catch-up path (opt-in, needs READ_SMS): reads recent bank SMS from the inbox and runs each
- * through exactly the same capture as a live notification. Runs when the app opens and every few
- * hours from WorkManager, so payments are found even if the phone stopped SENTINEL in the
- * background. Already-handled messages are skipped by fingerprint; message text is never stored.
+ * through exactly the same capture as a live notification. Runs when the app opens and every hour
+ * from WorkManager, so payments are found even if the phone stopped SENTINEL in the background.
+ *
+ * It only looks at the last [LOOK_BACK] and never before the app was installed. Every message it
+ * has handled is remembered by fingerprint (whether you said Yes or No), so it is never asked
+ * about twice. Message text is never stored.
  */
 object InboxScanner {
     private val lock = Mutex()
+    val LOOK_BACK: Duration = Duration.ofDays(3)
 
     fun hasPermission(ctx: Context) =
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
@@ -35,16 +39,12 @@ object InboxScanner {
         if (!app.profiles.inboxScan.value || !app.profiles.onboarded.value || !hasPermission(app)) return emptyList()
         withContext(Dispatchers.IO) {
             val now = app.now()
-            val profile = app.profiles.profile.value
-            // First run: from the start of this budget month. Later: a day of overlap, since some
-            // SMS arrive late. Never more than 45 days back.
-            val monthStart = Periods.monthly(now.atZone(profile.zone).toLocalDate(), profile.cycleStartDay).start
-                .atStartOfDay(profile.zone).toInstant()
+            // Never before install, never more than 3 days back. After the first run, start a day
+            // before the last message seen, since some SMS arrive late (fingerprints stop repeats).
+            val floor = maxOf(app.installedAt(), now.minus(LOOK_BACK))
+            trimOldFinds(app, floor)
             val last = app.profiles.inboxScannedUpTo
-            val since = maxOf(
-                if (last == 0L) monthStart else Instant.ofEpochMilli(last).minus(Duration.ofDays(1)),
-                now.minus(Duration.ofDays(45)),
-            )
+            val since = if (last == 0L) floor else maxOf(floor, Instant.ofEpochMilli(last).minus(Duration.ofDays(1)))
             val found = mutableListOf<Txn>()
             var newest = last
             app.contentResolver.query(
@@ -67,5 +67,17 @@ object InboxScanner {
             if (newest > last) app.profiles.inboxScannedUpTo = newest
             found
         }
+    }
+
+    /**
+     * 2.1.0 looked back a whole month, which flooded new installs with old payments. Once, remove
+     * the unanswered ones from before [floor]. Their fingerprints stay, so they never come back.
+     */
+    private suspend fun trimOldFinds(app: SentinelApp, floor: Instant) {
+        if (app.profiles.trimmedOldInbox) return
+        app.repo.stateNow().unconfirmed
+            .filter { it.source == Source.SMS && it.occurredAt < floor }
+            .forEach { app.repo.deleteTxn(it.id); Notifier.cancel(app, Notifier.askId(it.id)) }
+        app.profiles.trimmedOldInbox = true
     }
 }

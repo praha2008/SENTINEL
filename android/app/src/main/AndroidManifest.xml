@@ -54,5 +54,18 @@
 
         <!-- Yes / No / Paid buttons on SENTINEL's own notifications. -->
         <receiver android:name=".notify.ActionReceiver" android:exported="false" />
+
+        <!-- Home-screen widget: "Can spend in November ₹2,140". Exported so the launcher can host it. -->
+        <receiver
+            android:name=".widget.LeftWidget"
+            android:exported="true"
+            android:label="SENTINEL: left this month">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_left_info" />
+        </receiver>
     </application>
 </manifest>

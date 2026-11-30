@@ -71,6 +71,7 @@ fun SettingsScreen(vm: AppViewModel, s: AppState) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { listener = hasListenerAccess(ctx); notify = hasNotifyPermission(ctx) }
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notify = it }
     val inboxOn by vm.inboxScan.collectAsStateWithLifecycle()
+    val hourlyOn by vm.hourly.collectAsStateWithLifecycle()
     val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         vm.setInboxScan(ok)
         if (ok) vm.scanInbox() else vm.say("Not allowed. If Android blocked it, use App settings → ⋮ → Allow restricted settings.")
@@ -136,7 +137,8 @@ fun SettingsScreen(vm: AppViewModel, s: AppState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Check SMS inbox too", style = MaterialTheme.typography.titleMedium)
-                    Text("Each time you open SENTINEL (and every few hours), it reads recent bank SMS and asks about any it missed. " +
+                    Text("Each time you open SENTINEL (and every hour), it reads bank SMS from the last 3 days, never from before you installed it, " +
+                        "and asks about any it missed. Once you answer Yes or No, it won't ask about that SMS again. " +
                         "Only bank senders are read; nothing is stored or sent.", color = skin.muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(inboxOn && InboxScanner.hasPermission(ctx), { on ->
@@ -144,6 +146,15 @@ fun SettingsScreen(vm: AppViewModel, s: AppState) {
                     else if (InboxScanner.hasPermission(ctx)) { vm.setInboxScan(true); vm.scanInbox() }
                     else askSms.launch(Manifest.permission.READ_SMS)
                 })
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Hourly update", style = MaterialTheme.typography.titleMedium)
+                    Text("A quiet notification every hour from 8 am to 10 pm: \"₹2,140 left to spend\". No sound, nothing at night.",
+                        color = skin.muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(hourlyOn, { vm.setHourly(it) })
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,6 +178,14 @@ fun SettingsScreen(vm: AppViewModel, s: AppState) {
             Text("Creates a ₹20 test payment and asks you about it. Tap No to remove it.", color = skin.muted,
                 style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { openAppSettings(ctx) }) { Text("Battery settings (OnePlus / Xiaomi / Oppo: choose \"Don't optimise\")") }
+        }
+
+        SectionTitle("Home-screen widget")
+        Panel {
+            Text("Shows how much you can still spend this month, right on your home screen. It starts again on the 1st.",
+                color = skin.muted, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = { vm.addWidget() }) { Text("Add widget to home screen") }
         }
 
         SectionTitle("Look")

@@ -15,6 +15,7 @@ import app.sentinel.data.CaptureOutcome
 import app.sentinel.data.ThemeChoice
 import app.sentinel.notify.Notifier
 import app.sentinel.sentinel
+import app.sentinel.widget.LeftWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +34,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<AppState?> = repo.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val onboarded: StateFlow<Boolean> = profiles.onboarded
     val theme: StateFlow<ThemeChoice> = profiles.theme
+    val hourly: StateFlow<Boolean> = profiles.hourly
+    fun setHourly(on: Boolean) = profiles.setHourly(on)
+
+    init {
+        // Keep the home-screen widget in step with every change made in the app.
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(state, theme, onboarded) { s, _, _ -> s }.collect { s ->
+                if (s != null) runCatching { LeftWidget.refresh(ctx, s) }
+            }
+        }
+    }
+
+    /** "Add to home screen" for the widget. */
+    fun addWidget() {
+        if (!LeftWidget.requestPin(ctx)) say("Long-press your home screen → Widgets → SENTINEL")
+    }
 
     /** One-off requests from notifications: open a record, a tab, a friend. */
     val openTxn = MutableStateFlow<Long?>(null)

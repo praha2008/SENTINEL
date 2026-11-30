@@ -26,6 +26,10 @@ class TestApp : SentinelApp() {
 
     override fun now(): Instant = NOW
 
+    /** Installed long ago unless a test says otherwise. */
+    var installed: Instant = Instant.EPOCH
+    override fun installedAt(): Instant = installed
+
     companion object {
         val IST: ZoneId = ZoneId.of("Asia/Kolkata")
         val NOW: Instant = LocalDateTime.of(2026, 11, 18, 13, 0).atZone(IST).toInstant()

@@ -20,6 +20,14 @@ open class SentinelApp : Application() {
     /** The current time. Tests replace it to get repeatable screenshots. */
     open fun now(): java.time.Instant = java.time.Instant.now()
 
+    /**
+     * When SENTINEL was first installed. The inbox check never reads SMS from before this, so a
+     * new install doesn't fill up with old payments.
+     */
+    open fun installedAt(): java.time.Instant = runCatching {
+        java.time.Instant.ofEpochMilli(packageManager.getPackageInfo(packageName, 0).firstInstallTime)
+    }.getOrDefault(java.time.Instant.EPOCH)
+
     /** For short background jobs started by notifications (outlives any screen). */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
