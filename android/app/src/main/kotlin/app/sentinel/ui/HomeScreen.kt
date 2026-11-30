@@ -177,6 +177,7 @@ private fun HeroCard(s: AppState) {
         }
         Spacer(Modifier.height(12.dp))
         StatLine("Spent", "${money(sts.spent)} of ${money(sts.limit)}")
+        if (s.totals.received.isPositive) StatLine("Money received (added back)", money(s.totals.received), color = skin.good)
         if (s.totals.onOthers.isPositive) StatLine("On friends & family", money(s.totals.onOthers))
         if (sts.owedToPeople.isPositive) StatLine("You owe friends", money(sts.owedToPeople), color = skin.bad)
         s.cashInHand?.let { StatLine("Money in account (estimate)", money(it)) }

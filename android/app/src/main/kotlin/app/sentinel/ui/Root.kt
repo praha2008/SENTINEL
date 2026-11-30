@@ -44,6 +44,9 @@ import app.sentinel.ui.theme.SkinBackground
 import app.sentinel.ui.theme.WebBurst
 import app.sentinel.ui.theme.WebBurstLayer
 import app.sentinel.ui.theme.rememberWebBurst
+import app.sentinel.ui.theme.TapWebLayer
+import app.sentinel.ui.theme.catchTaps
+import app.sentinel.ui.theme.rememberTapWebs
 
 enum class Tab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
@@ -63,14 +66,18 @@ fun Root(vm: AppViewModel) {
     val onboarded by vm.onboarded.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val burst = rememberWebBurst()
+    val webs = rememberTapWebs()
     CompositionLocalProvider(LocalBurst provides burst) {
         SkinBackground {
-            val s = state
-            when {
-                !onboarded -> Onboarding(vm)
-                s != null -> Main(vm, s)
+            Box(Modifier.fillMaxSize().catchTaps(webs)) {
+                val s = state
+                when {
+                    !onboarded -> Onboarding(vm)
+                    s != null -> Main(vm, s)
+                }
             }
             WebBurstLayer(burst)
+            TapWebLayer(webs)
         }
     }
 }

@@ -69,6 +69,10 @@ object Capture {
         people: List<Person>,
         source: Source,
         pending: List<Txn> = emptyList(),
+        /** Friends' balances (positive = they owe me), to tell "paying me back" from "sending me money". */
+        balances: Map<Long, Paise> = emptyMap(),
+        /** A credit at least this big is treated as allowance / salary (already planned in the limit). */
+        allowanceAtLeast: Paise? = null,
     ): CaptureResult {
         when (p.type) {
             MessageType.OTP, MessageType.PROMO -> return CaptureResult.Ignored("Not a payment")
@@ -93,17 +97,24 @@ object Capture {
         val c = Categorizer.classify(isCredit, name, p.upiId, null, rules, people)
         var category = c.category
         var resolvedNature = nature
-        // Money from a saved friend is them paying me back, not income.
-        if (isCredit && c.personId != null && nature == Nature.INCOME && !(people.firstOrNull { it.id == c.personId }?.isFamily ?: false)) {
-            resolvedNature = Nature.REIMBURSEMENT
-            category = Category.TRANSFER
+        if (isCredit && nature == Nature.INCOME) {
+            val friend = people.firstOrNull { it.id == c.personId }
+            val owesMe = friend != null && !friend.isFamily && (balances[friend.id]?.isPositive ?: false)
+            val looksLikeAllowance = c.reason.startsWith("Keyword") ||
+                (allowanceAtLeast != null && allowanceAtLeast.isPositive && amount >= allowanceAtLeast)
+            resolvedNature = when {
+                owesMe -> Nature.REIMBURSEMENT          // a friend paying back what they owe me
+                looksLikeAllowance -> Nature.INCOME     // allowance / salary: the limit already plans for it
+                else -> Nature.RECEIVED                 // someone sent me money: it adds back to this month
+            }
+            if (resolvedNature == Nature.REIMBURSEMENT) category = Category.TRANSFER
         }
         if (resolvedNature == Nature.REFUND) category = refundCategory(p, recent) ?: Category.SHOPPING
         val txn = Txn(
             amount = amount, nature = resolvedNature, occurredAt = p.occurredAt!!.toInstant(),
             counterparty = name, upiId = p.upiId, category = category,
             purpose = c.purpose ?: Purpose.ME,
-            personId = if (resolvedNature == Nature.REIMBURSEMENT || (resolvedNature == Nature.EXPENSE && c.personId != null)) c.personId else null,
+            personId = if (resolvedNature in setOf(Nature.REIMBURSEMENT, Nature.RECEIVED) || (resolvedNature == Nature.EXPENSE && c.personId != null)) c.personId else null,
             source = source, confirmed = false, reference = p.reference, accountMask = p.accountMask,
         )
         return CaptureResult.New(txn, app.sentinel.core.guide.Guide.question(txn))

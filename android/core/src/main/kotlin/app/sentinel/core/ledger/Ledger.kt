@@ -21,7 +21,7 @@ import java.time.Instant
 object Ledger {
     fun spendOf(t: Txn): Paise = when (t.nature) {
         Nature.EXPENSE -> t.mySpend
-        Nature.REFUND -> -t.amount
+        Nature.REFUND, Nature.RECEIVED -> -t.amount
         else -> Paise.ZERO
     }
 
@@ -67,7 +67,7 @@ object Ledger {
     }
 
     data class Totals(
-        val spent: Paise, val income: Paise, val refunds: Paise,
+        val spent: Paise, val income: Paise, val refunds: Paise, val received: Paise,
         val onOthers: Paise, val onMe: Paise, val count: Int,
     )
 
@@ -78,6 +78,7 @@ object Ledger {
             spent = spent,
             income = income(txns),
             refunds = txns.filter { it.nature == Nature.REFUND }.map { it.amount }.sum(),
+            received = txns.filter { it.nature == Nature.RECEIVED }.map { it.amount }.sum(),
             onOthers = others,
             onMe = spent - others,
             count = txns.count { it.isExpense },

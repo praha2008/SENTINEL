@@ -2,10 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- No INTERNET permission: SENTINEL keeps everything on this phone and cannot send data anywhere.
-         Deliberately NO READ_SMS / RECEIVE_SMS and NO accessibility service: bank SMS are read from
-         the notifications your SMS app already shows, only after you grant Notification Access. -->
+         No RECEIVE_SMS and no accessibility service: bank SMS are read from
+         the notifications your SMS app already shows, after you grant Notification Access.
+         READ_SMS is used only if you turn on the inbox check; only bank senders are read. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Optional, unused until you turn on "Check SMS inbox" (catch-up for missed bank SMS). -->
+    <uses-permission android:name="android.permission.READ_SMS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Lets Scan & Pay see which UPI apps are installed (Android 11+ package visibility). -->

@@ -87,11 +87,11 @@ class RepositoryTest {
         assertEquals(r(150), s.balances[asha.id])   // Asha's half of dinner
         assertEquals(r(200), s.sts.owedToPeople)
         // My spending: 60 + 299 + 40 + 180 + 150 (my half) + 200 (movie) + 45
-        assertEquals(r(974), s.sts.spent)
+        assertEquals(r(874), s.sts.spent) // 60+299+40+180+150 (my half)+200 (movie)+45, minus ₹100 received
 
         repo.settleUp(rahul, r(200), theyPaidMe = false)
         assertEquals(null, repo.stateNow().balances[rahul.id])
-        assertEquals(r(974), repo.stateNow().sts.spent) // paying back is not spending
+        assertEquals(r(874), repo.stateNow().sts.spent) // paying back is not spending
         assertFalse(repo.canDeletePerson(rahul.id))      // records mention Rahul
         val newId = repo.savePerson(Person(name = "Karthik"))
         assertTrue(repo.deletePerson(newId))
@@ -115,11 +115,25 @@ class RepositoryTest {
         assertTrue(repo.profiles.onboarded.value)
     }
 
-    @Test fun `a credit from a saved friend is them paying me back`() = runBlocking {
+    @Test fun `money received adds back to the month, a friend who owed me is paying back`() = runBlocking {
         val asha = repo.savePerson(Person(name = "Asha K", upiId = "asha@oksbi"))
-        val credit = "Your A/c *1234 is credited with Rs.150.00 on 18-11-26 by ASHA K. RRN 977500000611. - Indian Bank"
-        val out = repo.capture(credit, bank, Source.SMS, TestApp.NOW) as CaptureOutcome.Recorded
-        assertEquals(Nature.REIMBURSEMENT, out.txn.nature)
-        assertEquals(asha, out.txn.personId)
+        repo.capture(sms.replace("300.00", "30.00"), bank, Source.SMS, TestApp.NOW)
+        val credit = "Your A/c *1234 is credited with Rs.20.00 on 18-11-26 by RAHUL. RRN 977500000611. - Indian Bank"
+        val got = repo.capture(credit, bank, Source.SMS, TestApp.NOW) as CaptureOutcome.Recorded
+        assertEquals(Nature.RECEIVED, got.txn.nature)
+        assertEquals("You received ₹20 from Rahul, right?", got.question)
+        assertEquals(r(2990), repo.stateNow().sts.leftNow) // give ₹30, get ₹20: ₹2,990 of ₹3,000 left
+
+        // Allowance-sized credits don't add to the limit (the limit already plans for them).
+        val allowance = credit.replace("20.00", "3000.00").replace("RAHUL", "APPA").replace("977500000611", "977500000699")
+        assertEquals(Nature.INCOME, (repo.capture(allowance, bank, Source.SMS, TestApp.NOW) as CaptureOutcome.Recorded).txn.nature)
+        assertEquals(r(2990), repo.stateNow().sts.leftNow)
+
+        // Asha owes me ₹150, so ₹150 from her is her paying me back.
+        repo.saveTxn(app.sentinel.core.model.Txn(amount = r(150), nature = Nature.LOAN_GIVEN, occurredAt = TestApp.NOW, personId = asha))
+        val fromAsha = credit.replace("20.00", "150.00").replace("RAHUL", "ASHA K").replace("977500000611", "977500000612")
+        val back = repo.capture(fromAsha, bank, Source.SMS, TestApp.NOW) as CaptureOutcome.Recorded
+        assertEquals(Nature.REIMBURSEMENT, back.txn.nature)
+        assertEquals(asha, back.txn.personId)
     }
 }

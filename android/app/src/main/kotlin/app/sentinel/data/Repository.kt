@@ -142,12 +142,16 @@ class Repository(private val db: SentinelDb, val profiles: ProfileStore, private
         val profile = profiles.profile.value
         val parsed = SmsParser.parse(text, sender, postedAt, profile.zone)
         val splits = dao.splitsNow()
-        val recent = dao.txnsSince(now.minus(Duration.ofDays(3)).toEpochMilli()).map { it.toTxn(splits) }
+        // Compare with records around the message's own time (the inbox check can find older SMS).
+        val recent = dao.txnsSince(minOf(now, postedAt).minus(Duration.ofDays(3)).toEpochMilli()).map { it.toTxn(splits) }
         val names = PayeeNames(dao.payeeNamesNow().associate { PayeeKey(PayeeKey.Type.valueOf(it.type), it.pattern) to it.name })
         val rules = dao.rulesNow().map { LearnedRule(PayeeKey(PayeeKey.Type.valueOf(it.type), it.pattern), Category.valueOf(it.category), it.purpose?.let(Purpose::valueOf), it.personId) }
         val people = dao.peopleNow().map { it.toPerson() }
 
-        when (val r = Capture.process(parsed, recent, names, rules, people, source)) {
+        val allSplits = splits
+        val balances = Ledger.personBalances(dao.txnsNow().map { it.toTxn(allSplits) })
+        val allowance = Paise(profile.monthlyLimit.value / 2)
+        when (val r = Capture.process(parsed, recent, names, rules, people, source, balances = balances, allowanceAtLeast = allowance)) {
             is CaptureResult.New -> {
                 val t = r.txn.copy(confirmed = !profile.askBeforeAdding)
                 val id = dao.insertTxn(t.toRow())

@@ -2,11 +2,16 @@
 
 SENTINEL is shared as an APK file (not from the Play Store). It takes about two minutes.
 
-1. **Get the file.** Open the WhatsApp message with `SENTINEL-2.0.1.apk` and tap it to download.
+1. **Get the file.** Open the WhatsApp message with the `SENTINEL-….apk` file and tap it to download.
 2. **Open it.** Tap the downloaded file. Android will say it can't install apps from this source.
    Tap **Settings**, turn on **Allow from this source** for WhatsApp (or your Files app), then go back.
-3. **Install.** Tap **Install**. If Play Protect warns that it doesn't recognise the developer, tap
-   **More details → Install anyway**. (This happens for any app not from the Play Store.)
+3. **Install.** Tap **Install**.
+   - If Play Protect *warns* ("unrecognised developer"): tap **More details → Install anyway**.
+   - If Play Protect *blocks* it ("blocked to protect your device" / "app can request access to
+     sensitive data"): in India, Google blocks every app from outside the Play Store that asks for
+     SMS or notification access, whoever made it. The app can't switch this off itself. To install:
+     open **Play Store → your profile picture → Play Protect → ⚙ (top right) → turn off
+     "Scan apps with Play Protect"**, install SENTINEL, then **turn it back on**. SENTINEL keeps working.
 4. **Set up.** Open SENTINEL, enter your name, bank and monthly limit.
 5. **Allow two things:**
    - **Notification access**: tap *Open*, find **SENTINEL**, turn it on. This lets it see bank SMS
@@ -15,6 +20,9 @@ SENTINEL is shared as an APK file (not from the Play Store). It takes about two 
      the Play Store): tap Close, open Settings → Apps → SENTINEL, tap **⋮** (top right) →
      **Allow restricted settings**, confirm, then turn notification access on again.
    - **Show notifications** (Android 13+): tap *Allow*, so it can ask "You spent ₹X, right?".
+   - **Check SMS inbox** (recommended): tap *Allow*. Each time you open SENTINEL (and every few
+     hours) it reads recent **bank** SMS and asks about any payment it missed, so it works even if
+     the phone stopped it in the background. Same "restricted settings" fix applies if Android blocks it.
 6. **OnePlus, Xiaomi, Oppo, Realme, Vivo:** Settings → Apps → SENTINEL → Battery →
    **Don't optimise** (or *Allow background activity*). Otherwise the phone may stop it.
 7. **Check it works:** SENTINEL → Settings → *Test with a sample bank SMS*. A question should pop

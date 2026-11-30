@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextClearance
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.sentinel.core.model.Source
@@ -76,12 +77,14 @@ class ScreensTest {
         shot("02-home")
 
         tab("Spends")
-        rule.onNodeWithText("Geetham").assertExists()
+        rule.onNodeWithText("Chai Point").assertExists()
         shot("03-spends")
-        rule.onNodeWithText("Geetham").performClick()
+        rule.onNodeWithText("Search name, note, friend…").performTextInput("Geetham")
+        rule.onAllNodesWithText("Geetham")[1].performClick()
         rule.onNodeWithText("Edit record").assertExists()
         shot("04-edit")
         rule.onNodeWithText("Cancel").performScrollTo().performClick()
+        rule.onAllNodesWithText("Geetham")[0].performTextClearance()
         rule.waitUntil(3000) { rule.onAllNodesWithText("Edit record").fetchSemanticsNodes().isEmpty() }
 
         tab("Friends")
@@ -101,6 +104,15 @@ class ScreensTest {
         rule.onNodeWithText("How much?").performTextInput("200")
         rule.onNodeWithText("YOU'LL STILL HAVE").assertExists()
         shot("08-scan-pay")
+
+        rule.onNodeWithText("Change").performClick()
+        rule.onNodeWithText("Mobile number").performClick()
+        rule.onAllNodesWithText("Mobile number").onFirst().performTextInput("98765 43210")
+        rule.onNodeWithText("Name (optional)").performTextInput("Karthik")
+        rule.onNodeWithText("Next").performClick()
+        rule.onNodeWithText("How much?").performTextInput("150")
+        rule.onNodeWithText("Mobile +91 9876543210").assertExists()
+        shot("08b-pay-mobile")
 
         tab("Settings")
         shot("09-settings")

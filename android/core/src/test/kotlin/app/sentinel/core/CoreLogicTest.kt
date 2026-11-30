@@ -191,10 +191,31 @@ class CoreLogicTest {
         val res = Capture.process(parse(sms), emptyList(), PayeeNames(emptyMap()), rules, emptyList(), Source.SMS)
         assertEquals(Category.FOOD, (res as CaptureResult.New).txn.category)
         val fromRahul = SmsParser.parse("Rs.500.00 credited to your A/c XX1234 on 20-11-26 from VPA rahul@okaxis (UPI Ref 433500000001)", null, now)
-        val got = Capture.process(fromRahul, emptyList(), PayeeNames(emptyMap()), emptyList(), listOf(rahul), Source.SMS)
+        val got = Capture.process(fromRahul, emptyList(), PayeeNames(emptyMap()), emptyList(), listOf(rahul), Source.SMS,
+            balances = mapOf(1L to r(500)))
         assertIs<CaptureResult.New>(got)
-        assertEquals(Nature.REIMBURSEMENT, got.txn.nature) // a friend paying me back is not income
+        assertEquals(Nature.REIMBURSEMENT, got.txn.nature) // Rahul owed me: he's paying me back, not income
         assertEquals(1L, got.txn.personId)
+        val gift = Capture.process(fromRahul, emptyList(), PayeeNames(emptyMap()), emptyList(), listOf(rahul), Source.SMS)
+        assertEquals(Nature.RECEIVED, (gift as CaptureResult.New).txn.nature) // he owed nothing: money received
+    }
+
+    @Test fun `give 30 and get 20 back leaves 2990 of 3000`() {
+        val txns = listOf(spend(30), Txn(amount = r(20), nature = Nature.RECEIVED, occurredAt = now, counterparty = "Rahul"),
+            Txn(amount = r(3000), nature = Nature.INCOME, occurredAt = now, counterparty = "Appa"))
+        val sts = BudgetEngine.compute(LocalDate.of(2026, 11, 20), nov, r(3000), Ledger.netSpending(txns), null, Paise.ZERO, Paise.ZERO)
+        assertEquals(r(2990), sts.leftNow) // the allowance itself doesn't add to the limit
+        val t = Ledger.totals(txns)
+        assertEquals(r(20), t.received)
+        assertEquals(r(3000), t.income)
+    }
+
+    @Test fun `big credits are allowance, small ones are money received`() {
+        fun credit(rs: String) = SmsParser.parse("Your A/c *1234 is credited with Rs.$rs on 20-11-26 by R K SURESH. RRN 977500000611 - Indian Bank", "AD-INDBNK", now)
+        fun nature(rs: String) = (Capture.process(credit(rs), emptyList(), PayeeNames(emptyMap()), emptyList(), emptyList(), Source.SMS,
+            allowanceAtLeast = r(1500)) as CaptureResult.New).txn.nature
+        assertEquals(Nature.INCOME, nature("3000.00"))
+        assertEquals(Nature.RECEIVED, nature("20.00"))
     }
 
     @Test fun `otp and promo are ignored`() {

@@ -3,6 +3,7 @@ package app.sentinel.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.sentinel.capture.InboxScanner
 import app.sentinel.core.backup.Backup
 import app.sentinel.core.model.Person
 import app.sentinel.core.model.Profile
@@ -95,6 +96,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             CaptureOutcome.Nothing -> say("That message was already handled, or isn't a payment")
         }
+    }
+
+    val inboxScan: StateFlow<Boolean> = profiles.inboxScan
+    fun setInboxScan(on: Boolean) = profiles.setInboxScan(on)
+
+    /** Runs when the app comes to the front: picks up bank SMS the live listener missed. */
+    fun scanInbox() = viewModelScope.launch {
+        val found = runCatching { InboxScanner.scan(ctx.sentinel) }.getOrDefault(emptyList())
+        val ask = found.count { !it.confirmed }
+        if (ask > 0) say(if (ask == 1) "Found 1 payment in your SMS. Is it right?" else "Found $ask payments in your SMS. Are they right?")
     }
 
     suspend fun exportBackup(): String = Backup.write(repo.snapshot())

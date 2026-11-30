@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.sentinel.BuildConfig
+import app.sentinel.capture.InboxScanner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sentinel.core.money.Paise
 import app.sentinel.data.AppState
 import app.sentinel.data.ThemeChoice
@@ -68,6 +70,11 @@ fun SettingsScreen(vm: AppViewModel, s: AppState) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { listener = hasListenerAccess(ctx); notify = hasNotifyPermission(ctx) }
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notify = it }
+    val inboxOn by vm.inboxScan.collectAsStateWithLifecycle()
+    val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        vm.setInboxScan(ok)
+        if (ok) vm.scanInbox() else vm.say("Not allowed. If Android blocked it, use App settings → ⋮ → Allow restricted settings.")
+    }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
@@ -126,6 +133,19 @@ fun SettingsScreen(vm: AppViewModel, s: AppState) {
                 PermissionRow("Show notifications", "For the Yes / No question and friend reminders.", notify, "Allow") {
                     askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Check SMS inbox too", style = MaterialTheme.typography.titleMedium)
+                    Text("Each time you open SENTINEL (and every few hours), it reads recent bank SMS and asks about any it missed. " +
+                        "Only bank senders are read; nothing is stored or sent.", color = skin.muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(inboxOn && InboxScanner.hasPermission(ctx), { on ->
+                    if (!on) vm.setInboxScan(false)
+                    else if (InboxScanner.hasPermission(ctx)) { vm.setInboxScan(true); vm.scanInbox() }
+                    else askSms.launch(Manifest.permission.READ_SMS)
+                })
+            }
+            Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Ask before adding", style = MaterialTheme.typography.titleMedium)

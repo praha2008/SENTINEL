@@ -54,4 +54,6 @@ suspend fun seedSampleMonth(repo: Repository) {
     add(Txn(amount = r(200), nature = Nature.EXPENSE, occurredAt = at(16, 20), counterparty = "PVR Cinemas", category = Category.ENTERTAINMENT,
         paidByPersonId = rahul, note = "Movie, Rahul paid"))
     add(Txn(amount = r(45), nature = Nature.EXPENSE, occurredAt = at(18, 9, 30), counterparty = "Chai Point", category = Category.FOOD, source = Source.SMS))
+    add(Txn(amount = r(100), nature = Nature.RECEIVED, occurredAt = at(17, 19), counterparty = "Karthik", category = Category.INCOME,
+        note = "Bus ticket money", source = Source.SMS))
 }

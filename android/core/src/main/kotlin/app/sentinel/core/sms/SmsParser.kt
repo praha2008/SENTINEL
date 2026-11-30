@@ -90,7 +90,7 @@ object SmsParser {
     private val RE_DEBIT = Regex(
         "\\b(debited|debit(?:ed)?\\s+(?:by|for|with)|sent|paid\\s+(?:to|rs|inr|₹)|spent|withdrawn|purchase|you\\s+paid|transferred\\s+to|payment\\s+(?:of|to))\\b", CI,
     )
-    private val RE_CREDIT = Regex("\\b(credited|received|deposited|added to)\\b", CI)
+    private val RE_CREDIT = Regex("\\b(credited|received|deposited|added to|paid\\s+you)\\b", CI)
     private val RE_BALANCE_ONLY = Regex("\\b(available balance|avl\\.? bal|balance (?:in|of) (?:your )?a/c|balance enquiry|mini statement)\\b", CI)
     private val RE_DEBITED_OR_CREDITED = Regex("\\b(debited|credited)\\b", CI)
 
@@ -214,7 +214,18 @@ object SmsParser {
         ),
         BankProfile(
             "Google Pay", emptyList(), listOf("google pay", "gpay"),
-            listOf(Template("gpay_paid", "(?:You\\s+)?paid\\s+₹\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+to\\s+(?<party>.+?)(?:\\s*$|\\.|\\s+using)")),
+            listOf(
+                Template("gpay_paid", "(?:You\\s+)?paid\\s+₹\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+to\\s+(?<party>.+?)(?:\\s*$|\\.|\\s+using)"),
+                Template("gpay_paid_you", "^(?<party>[^.₹\\n]+?)\\s+paid\\s+you\\s+₹\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)"),
+                Template("gpay_received", "₹\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+received\\s+from\\s+(?<party>.+?)(?:\\s*$|\\.)"),
+            ),
+        ),
+        BankProfile(
+            "Navi", emptyList(), listOf("navi"),
+            listOf(
+                Template("navi_received", "(?:You(?:'ve| have)\\s+)?received\\s+₹\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+from\\s+(?<party>.+?)(?:\\s*$|\\.)"),
+                Template("navi_paid", "(?:You(?:'ve| have)\\s+)?(?:paid|sent)\\s+₹\\s*(?<amount>[\\d,]+(?:\\.\\d+)?)\\s+to\\s+(?<party>.+?)(?:\\s*$|\\.)"),
+            ),
         ),
         BankProfile(
             "PhonePe", emptyList(), listOf("phonepe"),
@@ -296,6 +307,7 @@ object SmsParser {
     fun cleanParty(raw: String?): String? {
         if (raw == null) return null
         val s = raw.replace(Regex("\\s+"), " ").trim(' ', '.', ',', ':', ';', '-')
+            .replace(Regex("^(?:UPI|IMPS|NEFT|RTGS|MMT)\\s*[-/:]\\s*", CI), "").trim()
         if (s.isEmpty() || s.lowercase() in COUNTERPARTY_STOPWORDS || s.length < 2) return null
         if (RE_UPI_ID.matches(s)) return nameFromUpi(s)
         val lower = s.lowercase()
@@ -336,6 +348,9 @@ object SmsParser {
     private fun detectBank(text: String, sender: String?): BankProfile? {
         val s = (sender ?: "").uppercase()
         BANKS.firstOrNull { b -> b.senderIds.any { it in s } }?.let { return it }
+        // Payment-app notifications pass the app's name ("Google Pay", "Navi") as the sender.
+        val sl = s.lowercase()
+        if (sl.isNotBlank()) BANKS.firstOrNull { b -> b.keywords.any { it in sl } }?.let { return it }
         val lower = " ${text.lowercase()} "
         return BANKS.firstOrNull { b -> b.keywords.any { it in lower } }
     }

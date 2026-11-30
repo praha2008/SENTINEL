@@ -47,6 +47,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.sentinel.capture.InboxScanner
 import app.sentinel.core.model.Profile
 import app.sentinel.core.money.Paise
 import app.sentinel.ui.theme.LocalSkin
@@ -71,6 +72,8 @@ fun Onboarding(vm: AppViewModel) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { listener = hasListenerAccess(ctx); notify = hasNotifyPermission(ctx) }
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notify = it }
+    var inbox by rememberSaveable { mutableStateOf(InboxScanner.hasPermission(ctx)) }
+    val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { inbox = it }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         val text = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }.getOrNull()
@@ -89,7 +92,9 @@ fun Onboarding(vm: AppViewModel) {
             zone = ZoneId.systemDefault(),
         ))
         vm.bank = bank
+        vm.setInboxScan(InboxScanner.hasPermission(ctx))
         vm.finishSetup()
+        vm.scanInbox()
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(24.dp)) {
@@ -132,9 +137,9 @@ fun Onboarding(vm: AppViewModel) {
                             style = MaterialTheme.typography.bodySmall)
                     }
                     else -> {
-                        Text("Two permissions", style = MaterialTheme.typography.headlineMedium)
-                        Text("SENTINEL never asks to read all your SMS. It only looks at the payment alerts that already appear in " +
-                            "your notifications, ignores chats and OTPs, and never stores message text.", color = skin.muted)
+                        Text("Let SENTINEL see payments", style = MaterialTheme.typography.headlineMedium)
+                        Text("SENTINEL only looks at bank and payment messages. It ignores chats and OTPs, never stores message " +
+                            "text, and has no internet permission, so nothing can leave your phone.", color = skin.muted)
                         Spacer(Modifier.height(4.dp))
                         PermissionRow("Notification access", "To see bank SMS and GPay / Navi alerts as they arrive. " +
                             "Find SENTINEL in the list and turn it on.", listener, "Open") { openListenerSettings(ctx) }
@@ -142,6 +147,10 @@ fun Onboarding(vm: AppViewModel) {
                             PermissionRow("Show notifications", "To ask \"You spent ₹X, right?\" and remind you about friends.", notify, "Allow") {
                                 askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
+                        PermissionRow("Check SMS inbox (recommended)", "When you open SENTINEL, it also reads recent bank SMS and asks " +
+                            "about any payment it missed, so it works even if the phone stopped it in the background.", inbox, "Allow") {
+                            askSms.launch(Manifest.permission.READ_SMS)
+                        }
                         Text("On OnePlus, Oppo, Realme, Xiaomi and Vivo phones also set Battery → SENTINEL → \"Don't optimise\" " +
                             "(or allow background activity), otherwise the phone may stop SENTINEL in the background.",
                             color = skin.warn, style = MaterialTheme.typography.bodySmall)

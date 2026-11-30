@@ -27,6 +27,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -154,6 +157,72 @@ fun WebBurstLayer(burst: WebBurst, modifier: Modifier = Modifier) {
             drawWeb(c, r, skin.web.copy(alpha = alpha), spokes = 12, rings = 5, sway = p * 20f, stroke = 2f)
         } else {
             for (i in 1..3) drawCircle(skin.web.copy(alpha = alpha / i), r * i / 3f, c, style = Stroke(width = 3f))
+        }
+    }
+}
+
+/*
+ * Touch webs: wherever you touch, a small web shoots open under your finger and fades, like it
+ * caught the tap. Taps are only observed (never consumed), so every button works as normal.
+ */
+class TapWebs {
+    internal data class Tap(val id: Long, val at: Offset)
+    internal val taps = androidx.compose.runtime.mutableStateListOf<Tap>()
+    private var next = 0L
+    fun add(at: Offset) {
+        taps += Tap(next++, at)
+        if (taps.size > 6) taps.removeAt(0)
+    }
+}
+
+@Composable
+fun rememberTapWebs() = remember { TapWebs() }
+
+fun Modifier.catchTaps(webs: TapWebs): Modifier = pointerInput(webs) {
+    awaitPointerEventScope {
+        while (true) {
+            val e = awaitPointerEvent(PointerEventPass.Initial)
+            e.changes.forEach { c -> if (c.pressed && !c.previousPressed) webs.add(c.position) }
+        }
+    }
+}
+
+@Composable
+fun TapWebLayer(webs: TapWebs) {
+    webs.taps.toList().forEach { tap ->
+        androidx.compose.runtime.key(tap.id) { TapWeb(tap) { webs.taps.remove(tap) } }
+    }
+}
+
+@Composable
+private fun TapWeb(tap: TapWebs.Tap, done: () -> Unit) {
+    val skin = LocalSkin.current
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        p.animateTo(1f, tween(800, easing = LinearEasing))
+        done()
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        val t = p.value
+        // Shoots open fast with a little overshoot, holds, then fades.
+        val open = (t / 0.3f).coerceAtMost(1f)
+        val scale = if (open < 1f) open * 1.12f else 1.12f - 0.12f * ((t - 0.3f) / 0.7f).coerceIn(0f, 1f)
+        val alpha = if (t < 0.55f) 0.85f else 0.85f * (1f - (t - 0.55f) / 0.45f)
+        val r = 30.dp.toPx() * scale
+        val c = skin.web.copy(alpha = alpha.coerceIn(0f, 1f))
+        if (skin.choice == app.sentinel.data.ThemeChoice.SPIDER) {
+            drawWeb(tap.at, r, c, spokes = 8, rings = 3, sway = t * 12f, stroke = 1.5f)
+            // Anchor threads that "catch" the tap.
+            for (i in 0 until 4) {
+                val a = Math.toRadians((45.0 + 90.0 * i) + t * 12f)
+                val from = Offset(tap.at.x + (cos(a) * r).toFloat(), tap.at.y + (sin(a) * r).toFloat())
+                val to = Offset(tap.at.x + (cos(a) * r * 1.7f).toFloat(), tap.at.y + (sin(a) * r * 1.7f).toFloat())
+                drawLine(c, from, to, strokeWidth = 1.2f)
+            }
+            drawCircle(skin.accent.copy(alpha = alpha * 0.9f), 2.5.dp.toPx(), tap.at)
+        } else {
+            drawCircle(c, r, tap.at, style = Stroke(width = 2f))
+            drawCircle(c.copy(alpha = c.alpha * 0.5f), r * 0.6f, tap.at, style = Stroke(width = 1.5f))
         }
     }
 }

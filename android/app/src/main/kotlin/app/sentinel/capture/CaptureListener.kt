@@ -30,6 +30,15 @@ class CaptureListener : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex() // one message at a time, so an SMS and a GPay alert for the same payment dedupe
 
+    /**
+     * Android (re)connects the listener after a reboot, an update, or when the phone had stopped
+     * SENTINEL. Payment alerts still in the notification shade are picked up then; duplicates are
+     * skipped by fingerprint.
+     */
+    override fun onListenerConnected() {
+        runCatching { activeNotifications }.getOrNull()?.forEach { onNotificationPosted(it) }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
         val n = sbn.notification ?: return
@@ -37,8 +46,16 @@ class CaptureListener : NotificationListenerService() {
         val extras = n.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
 
-        for (m in messages(extras, title, sbn.postTime)) {
-            val decision = CapturePolicy.decide(sbn.packageName, m.sender, m.text)
+        // Payment apps put half the story in the title ("₹20 received") and half in the text, so
+        // both are read, and the app's name is passed as the sender ("Google Pay", "Navi").
+        val appName = CapturePolicy.PAYMENT_APPS[sbn.packageName]
+        val msgs = if (appName != null) {
+            val body = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+            val text = listOfNotNull(title, body).filter { it.isNotBlank() }.joinToString(". ")
+            if (text.isBlank()) emptyList() else listOf(Msg(text, appName, sbn.postTime))
+        } else messages(extras, title, sbn.postTime)
+        for (m in msgs) {
+            val decision = CapturePolicy.decide(sbn.packageName, if (appName != null) title else m.sender, m.text)
             if (!decision.shouldQueue) continue
             val source = if (decision.channel == "sms") Source.SMS else Source.NOTIFICATION
             scope.launch { handle(m, source) }
