@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import app.sentinel.core.guide.Guide
 import app.sentinel.sentinel
+import app.sentinel.widget.LeftWidget
 import kotlinx.coroutines.launch
 
 /** Handles the Yes / No buttons on "You spent ₹300 at Geetham, right?". */
@@ -33,6 +34,7 @@ class ActionReceiver : BroadcastReceiver() {
                         Notifier.cancel(context, Notifier.askId(id))
                     }
                 }
+                runCatching { LeftWidget.refresh(context, app.repo.stateNow()) }
             } finally {
                 done.finish()
             }

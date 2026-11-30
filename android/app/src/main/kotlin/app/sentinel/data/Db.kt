@@ -116,9 +116,13 @@ interface SentinelDao {
     @Query("DELETE FROM rules") suspend fun clearRules()
     @Query("DELETE FROM seen_messages") suspend fun clearSeen()
 
+    /**
+     * Removes every record, friend and remembered name. The list of SMS already handled is kept on
+     * purpose, so a reset never brings back questions you already answered.
+     */
     @Transaction
     suspend fun clearAll() {
-        clearSplits(); clearTxns(); clearPeople(); clearNames(); clearRules(); clearSeen()
+        clearSplits(); clearTxns(); clearPeople(); clearNames(); clearRules()
     }
 }
 

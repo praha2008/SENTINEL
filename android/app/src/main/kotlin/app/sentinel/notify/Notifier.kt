@@ -21,6 +21,8 @@ object Notifier {
     const val CH_ASK = "ask"
     const val CH_GUIDE = "guide"
     const val CH_REMIND = "reminders"
+    const val CH_HOURLY = "hourly"
+    const val HOURLY_ID = 3_000_001
 
     const val EXTRA_TXN = "txnId"
     const val EXTRA_TAB = "tab"
@@ -37,6 +39,12 @@ object Notifier {
             },
             NotificationChannel(CH_REMIND, "Friend reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Money you owe friends, or they owe you"
+            },
+            // Shows in the status bar every hour, but without sound or vibration.
+            NotificationChannel(CH_HOURLY, "Hourly update", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "\"₹2,140 left to spend\" once an hour, 8 am to 10 pm"
+                setSound(null, null)
+                enableVibration(false)
             },
         ))
     }
@@ -111,6 +119,22 @@ object Notifier {
             .setAutoCancel(true)
             .build()
         post(ctx, id, n)
+    }
+
+    /** "₹2,140 left to spend" · "₹95 a day for 13 days · you owe Rahul ₹200". Replaces the last one. */
+    fun hourly(ctx: Context, title: String, body: String) {
+        val n = NotificationCompat.Builder(ctx, CH_HOURLY)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setColor(0xFFE3242B.toInt())
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setSilent(true)
+            .setContentIntent(openApp(ctx, HOURLY_ID) { putExtra(EXTRA_TAB, "home") })
+            .setAutoCancel(true)
+            .setTimeoutAfter(60 * 60 * 1000L)
+            .build()
+        post(ctx, HOURLY_ID, n)
     }
 
     fun cancel(ctx: Context, id: Int) = NotificationManagerCompat.from(ctx).cancel(id)

@@ -39,6 +39,20 @@ class ProfileStore(context: Context) {
         get() = prefs.getLong("inboxScannedUpTo", 0)
         set(v) { prefs.edit().putLong("inboxScannedUpTo", v).apply() }
 
+    /** Hourly "₹X left to spend" notification (daytime only). On unless turned off. */
+    private val _hourly = MutableStateFlow(prefs.getBoolean("hourly", true))
+    val hourly: StateFlow<Boolean> = _hourly
+    fun setHourly(on: Boolean) { prefs.edit().putBoolean("hourly", on).apply(); _hourly.value = on }
+
+    var lastHourlyAt: Long
+        get() = prefs.getLong("lastHourlyAt", 0)
+        set(v) { prefs.edit().putLong("lastHourlyAt", v).apply() }
+
+    /** One-time clean-up of old inbox finds from 2.1.0, which looked back a whole month. */
+    var trimmedOldInbox: Boolean
+        get() = prefs.getBoolean("trimmedOldInbox", false)
+        set(v) { prefs.edit().putBoolean("trimmedOldInbox", v).apply() }
+
     private fun read(): Profile = Profile(
         name = prefs.getString("name", "") ?: "",
         monthlyLimit = Paise(prefs.getLong("monthlyLimit", 300_000)),
@@ -74,12 +88,15 @@ class ProfileStore(context: Context) {
         _theme.value = t
     }
 
-    /** Reset all: back to defaults and run setup again. Theme is kept. */
+    /** Reset all: back to defaults and run setup again. Theme and how far the inbox was read are kept. */
     fun clear() {
         val theme = _theme.value
-        prefs.edit().clear().putString("theme", theme.name).apply()
+        val scannedUpTo = inboxScannedUpTo
+        prefs.edit().clear().putString("theme", theme.name).putLong("inboxScannedUpTo", scannedUpTo)
+            .putBoolean("trimmedOldInbox", true).apply()
         _profile.value = read()
         _onboarded.value = false
         _inboxScan.value = false
+        _hourly.value = true
     }
 }

@@ -10,6 +10,7 @@ import app.sentinel.core.model.Source
 import app.sentinel.data.CaptureOutcome
 import app.sentinel.notify.Notifier
 import app.sentinel.sentinel
+import app.sentinel.widget.LeftWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,8 +70,9 @@ class CaptureListener : NotificationListenerService() {
             is CaptureOutcome.Recorded ->
                 if (!out.txn.confirmed) Notifier.ask(this, out.txn, out.question)
                 else Notifier.afterConfirm(this, out.txn, emptyList())
-            CaptureOutcome.Nothing -> Unit
+            CaptureOutcome.Nothing -> return@withLock
         }
+        runCatching { LeftWidget.refresh(this, app.repo.stateNow()) }
     }
 
     override fun onDestroy() {

@@ -13,7 +13,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.sentinel.capture.CaptureListener
 import app.sentinel.capture.InboxScanner
+import app.sentinel.core.guide.Guide
 import app.sentinel.core.model.Profile
+import app.sentinel.core.model.Source
+import app.sentinel.notify.ReminderWorker
+import app.sentinel.data.CaptureOutcome
+import app.sentinel.widget.LeftWidget
+import androidx.work.testing.TestListenableWorkerBuilder
 import app.sentinel.notify.ActionReceiver
 import app.sentinel.notify.Notifier
 import kotlinx.coroutines.runBlocking
@@ -108,9 +114,9 @@ class CaptureFlowTest {
     @Test fun `friend reminders are posted for debts that are due`() {
         runBlocking { seedSampleMonth(app.repo) }
         val ctx: Context = app
-        val worker = androidx.work.testing.TestListenableWorkerBuilder<app.sentinel.notify.ReminderWorker>(ctx).build()
+        val worker = TestListenableWorkerBuilder<ReminderWorker>(ctx).build()
         runBlocking { worker.doWork() }
-        val titles = posted().map { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
+        val titles = posted().filter { it.channelId == Notifier.CH_REMIND }.map { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
         assertEquals(listOf("You still owe Rahul ₹200.", "Asha still owes you ₹150."), titles.sorted().reversed())
         // Shown once, then not again until each friend's interval passes.
         nm.cancelAll()
@@ -145,6 +151,74 @@ class CaptureFlowTest {
         // Opening the app again doesn't ask twice.
         assertTrue(runBlocking { InboxScanner.scan(app) }.isEmpty())
         assertEquals(sms.javaClass, FakeSmsProvider::class.java)
+    }
+
+    @Test fun `inbox check reads only 3 days, never before install, and never asks twice`() {
+        org.robolectric.Robolectric.setupContentProvider(FakeSmsProvider::class.java, "sms")
+        val hour = 3_600_000L
+        val now = TestApp.NOW.toEpochMilli()
+        FakeSmsProvider.rows = listOf(
+            Triple("JD-INDBNK-S", "A/c *1234 debited Rs. 90.00 on 10-11-26 to OLD SHOP. UPI:619600000901. - Indian Bank", now - 8 * 24 * hour),
+            Triple("JD-INDBNK-S", "A/c *1234 debited Rs. 60.00 on 16-11-26 to BEFORE INSTALL. UPI:619600000902. - Indian Bank", now - 50 * hour),
+            Triple("JD-INDBNK-S", "A/c *1234 debited Rs. 45.00 on 18-11-26 to CHAI POINT. UPI:619600000903. - Indian Bank", now - 2 * hour),
+            Triple("JD-INDBNK-S", "A/c *1234 debited Rs. 30.00 on 18-11-26 to JUICE BAR. UPI:619600000904. - Indian Bank", now - hour),
+        )
+        app.installed = TestApp.NOW.minusSeconds(24 * 3600)   // installed yesterday
+        shadowOf(app).grantPermissions(Manifest.permission.READ_SMS)
+        app.profiles.setInboxScan(true)
+
+        val found = runBlocking { InboxScanner.scan(app) }
+        assertEquals(listOf("Chai Point", "Juice Bar"), found.map { it.counterparty })
+
+        // "Yes" to one, "No" to the other: neither comes back, even after a fresh start of the scan.
+        runBlocking { app.repo.confirm(found[0].id); app.repo.deleteTxn(found[1].id) }
+        app.profiles.inboxScannedUpTo = 0
+        assertTrue(runBlocking { InboxScanner.scan(app) }.isEmpty())
+        // Reset all doesn't bring them back either.
+        runBlocking { app.repo.resetAll() }
+        app.profiles.save(Profile(name = "Test", monthlyLimit = r(3000), zone = TestApp.IST))
+        app.profiles.setOnboarded(true); app.profiles.setInboxScan(true)
+        assertTrue(runBlocking { InboxScanner.scan(app) }.isEmpty())
+    }
+
+    @Test fun `old unanswered inbox finds from 2_1_0 are cleared once`() {
+        org.robolectric.Robolectric.setupContentProvider(FakeSmsProvider::class.java, "sms")
+        FakeSmsProvider.rows = emptyList()
+        // What 2.1.0's month-long look-back left behind: a payment from the 2nd, never answered.
+        val old = runBlocking {
+            (app.repo.capture("A/c *1234 debited Rs. 500.00 on 02-11-26 to OLD SHOP. UPI:619600000950. - Indian Bank",
+                "JD-INDBNK-S", Source.SMS, TestApp.at(2, 10)) as CaptureOutcome.Recorded).txn.id
+        }
+        app.profiles.trimmedOldInbox = false
+        shadowOf(app).grantPermissions(Manifest.permission.READ_SMS)
+        app.profiles.setInboxScan(true)
+        runBlocking { InboxScanner.scan(app) }
+        assertEquals(null, runBlocking { app.repo.txn(old) })
+    }
+
+    @Test fun `hourly update in the day, silent at night, and the widget text`() {
+        runBlocking { seedSampleMonth(app.repo) }
+        val s = runBlocking { app.repo.stateNow() }
+        val (title, body) = Guide.hourly(s.sts, s.balances, s.peopleById, s.unconfirmed.size)
+        assertTrue(title, title.endsWith("left to spend"))
+        assertTrue(body, body.contains("a day for 13 days"))
+
+        val work = TestListenableWorkerBuilder<ReminderWorker>(app).build()
+        runBlocking { work.doWork() }
+        val hourly = shadowOf(nm).allNotifications.filter { it.channelId == Notifier.CH_HOURLY }
+        assertEquals(title, hourly.single().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        // Within the hour: no second one.
+        nm.cancelAll()
+        runBlocking { work.doWork() }
+        assertTrue(shadowOf(nm).allNotifications.none { it.channelId == Notifier.CH_HOURLY })
+        assertTrue(ReminderWorker.isDaytime(8) && ReminderWorker.isDaytime(21))
+        assertTrue(!ReminderWorker.isDaytime(22) && !ReminderWorker.isDaytime(3))
+
+        val v = LeftWidget.views(app, s)
+        val root = v.apply(app, android.widget.FrameLayout(app))
+        val amount = root.findViewById<android.widget.TextView>(R.id.w_amount).text.toString()
+        assertEquals(title.substringBefore(' '), amount)
+        assertEquals("Can spend in November", root.findViewById<android.widget.TextView>(R.id.w_label).text.toString())
     }
 }
 

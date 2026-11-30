@@ -119,6 +119,26 @@ object Guide {
         return out
     }
 
+    /**
+     * The hourly update and the home-screen widget: a title like "₹2,140 left to spend" and one line
+     * with the daily amount, money owed and payments still waiting for a Yes / No.
+     */
+    fun hourly(sts: SafeToSpend, balances: Map<Long, Paise>, people: Map<Long, Person>, waiting: Int = 0): Pair<String, String> {
+        val left = sts.leftNow
+        val title = if (left.isNegative) "${m(-left)} over your limit" else "${m(left)} left to spend"
+        val parts = mutableListOf<String>()
+        if (!left.isNegative && sts.daysRemaining > 0) {
+            // Whole rupees, rounded down, so the daily figure is never more than you really have.
+            parts += "${m(Paise(sts.safeToday.value / 100 * 100))} a day for ${sts.daysRemaining} ${if (sts.daysRemaining == 1) "day" else "days"}"
+        }
+        if (sts.pace == Pace.AHEAD_OF_PACE) parts += "spending faster than plan"
+        val owed = peopleIOwe(balances, people)
+        if (owed.isNotEmpty()) parts += "you owe ${oweText(owed)}"
+        if (waiting > 0) parts += if (waiting == 1) "1 payment to check" else "$waiting payments to check"
+        val body = parts.joinToString(" · ").replaceFirstChar { it.uppercase() }.ifEmpty { "Month limit ${m(sts.limit)}" }
+        return title to body
+    }
+
     /** Open balances. `due` are the ones whose reminder interval has passed. Debts I owe come first. */
     fun reminders(balances: Map<Long, Paise>, people: List<Person>, now: Instant): Pair<List<Reminder>, List<Reminder>> {
         val open = people.mapNotNull { p ->

@@ -10,7 +10,9 @@ No account, no server, and no internet permission.
 | | |
 |---|---|
 | **Asks before it adds** | When your bank's SMS (or a GPay / Navi / PhonePe alert) arrives, SENTINEL shows *"You spent ₹300 at Geetham, right?"* or *"You received ₹20 from Rahul, right?"* with **Yes / No / Edit**. Yes adds it and tells you what's left. No removes it. |
-| **Never misses one** | It doesn't need to run all day: Android wakes it for each new notification, and (opt-in) it re-checks your bank SMS inbox every time you open it and every few hours, asking about anything it missed. |
+| **Never misses one** | It doesn't need to run all day: Android wakes it for each new notification, and (opt-in) it re-checks the last 3 days of bank SMS every time you open it and every hour, never from before install, and never asks about an SMS you already answered. |
+| **Hourly update** | A quiet notification every hour from 8 am to 10 pm: "₹2,140 left to spend · ₹164 a day for 13 days". No sound, nothing at night, can be turned off. |
+| **Home-screen widget** | "Can spend in November ₹2,140". Starts again on the 1st; add it from Settings or the launcher's widget list. |
 | **Money in counts too** | Give ₹30, get ₹20 back from someone: ₹2,990 of ₹3,000 left. Your allowance or salary itself doesn't raise the limit. |
 | **Your own limit** | Everyone sets their own monthly limit and the day their month restarts (allowance or salary day). Home shows what's left, a safe amount for today, and whether you're spending faster than planned. |
 | **Full control** | Add, edit and delete any record: amount, type, payee, category, date, note, who it was for. Rename a payee once (*"call this UPI id Geetham"*) and later payments use that name. |
@@ -68,8 +70,8 @@ Requirements: JDK 17+, Android SDK 35 (Android Studio sets this up).
 
 ```bash
 cd android
-./gradlew :core:test                # 46 pure-Kotlin tests, no Android needed
-./gradlew :app:testDebugUnitTest    # 13 Robolectric tests: database, SMS → notification → Yes/No, every screen
+./gradlew :core:test                # 47 pure-Kotlin tests, no Android needed
+./gradlew :app:testDebugUnitTest    # 16 Robolectric tests: database, SMS → notification → Yes/No, every screen
 ./gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease      # signed with your key if keystore.properties exists
 ```

@@ -256,4 +256,20 @@ class CoreLogicTest {
         assertFailsWith<Backup.InvalidBackup> { Backup.read("{\"hello\": 1}") }
         assertFailsWith<Backup.InvalidBackup> { Backup.read(Backup.write(snap).replace("\"version\": 1", "\"version\": 99")) }
     }
+
+    @Test fun `hourly update and widget text`() {
+        val nov = Periods.monthly(LocalDate.of(2026, 11, 18))
+        val rahul = Person(1, "Rahul")
+        val ok = BudgetEngine.compute(LocalDate.of(2026, 11, 18), nov, r(3000), r(860), null, Paise.ZERO, r(200))
+        val (title, body) = Guide.hourly(ok, mapOf(1L to Paise.rupees(-200)), mapOf(1L to rahul), waiting = 2)
+        assertEquals("₹2,140 left to spend", title)
+        assertEquals("₹164 a day for 13 days · you owe Rahul ₹200 · 2 payments to check", body)
+
+        val over = BudgetEngine.compute(LocalDate.of(2026, 11, 18), nov, r(3000), r(3050), null, Paise.ZERO, Paise.ZERO)
+        assertEquals("₹50 over your limit", Guide.hourly(over, emptyMap(), emptyMap()).first)
+        // A new month starts from the full limit again.
+        val dec = Periods.monthly(LocalDate.of(2026, 12, 1))
+        val fresh = BudgetEngine.compute(LocalDate.of(2026, 12, 1), dec, r(3000), Paise.ZERO, null, Paise.ZERO, Paise.ZERO)
+        assertEquals("₹3,000 left to spend", Guide.hourly(fresh, emptyMap(), emptyMap()).first)
+    }
 }

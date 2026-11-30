@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">SENTINEL</string>
     <string name="listener_label">SENTINEL payment capture</string>
+    <string name="widget_description">How much you can still spend this month. Starts again on the 1st.</string>
 </resources>
