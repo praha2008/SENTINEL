@@ -11,6 +11,9 @@ SENTINEL is shared as an APK file (not from the Play Store). It takes about two 
 5. **Allow two things:**
    - **Notification access**: tap *Open*, find **SENTINEL**, turn it on. This lets it see bank SMS
      and GPay / Navi alerts. It cannot read your other SMS, and it has no internet access.
+     If Android says **"App was denied access"** / **"Restricted setting"** (normal for apps not from
+     the Play Store): tap Close, open Settings → Apps → SENTINEL, tap **⋮** (top right) →
+     **Allow restricted settings**, confirm, then turn notification access on again.
    - **Show notifications** (Android 13+): tap *Allow*, so it can ask "You spent ₹X, right?".
 6. **OnePlus, Xiaomi, Oppo, Realme, Vivo:** Settings → Apps → SENTINEL → Battery →
    **Don't optimise** (or *Allow background activity*). Otherwise the phone may stop it.
