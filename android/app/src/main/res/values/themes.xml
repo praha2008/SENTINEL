@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Sentinel" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/midnight</item>
+        <item name="android:statusBarColor">@color/midnight</item>
+        <item name="android:navigationBarColor">@color/midnight</item>
+    </style>
+</resources>
