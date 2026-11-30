@@ -2,7 +2,7 @@
 
 SENTINEL is shared as an APK file (not from the Play Store). It takes about two minutes.
 
-1. **Get the file.** Open the WhatsApp message with `SENTINEL-2.0.0.apk` and tap it to download.
+1. **Get the file.** Open the WhatsApp message with `SENTINEL-2.0.1.apk` and tap it to download.
 2. **Open it.** Tap the downloaded file. Android will say it can't install apps from this source.
    Tap **Settings**, turn on **Allow from this source** for WhatsApp (or your Files app), then go back.
 3. **Install.** Tap **Install**. If Play Protect warns that it doesn't recognise the developer, tap
