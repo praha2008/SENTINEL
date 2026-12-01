@@ -1,8 +1,8 @@
-# Progress & roadmap
+# Roadmap
 
-Legend: ✅ done and tested · 🟡 done, partly verified · ⬜ not started
+Legend: ✅ complete and covered by tests · 🟡 complete, partially verified · ⬜ planned
 
-## Delivered
+## Completed
 
 | Area | Status | Evidence |
 |---|---|---|
@@ -17,11 +17,11 @@ Legend: ✅ done and tested · 🟡 done, partly verified · ⬜ not started
 | Backup / restore / reset all | ✅ | `RepositoryTest` |
 | Spider and JARVIS themes, every screen rendered | ✅ | `ScreensTest` writes `docs/screenshots/android` |
 | Signed release APK, R8 minified | ✅ | `apksigner verify` |
-| Real phone (OnePlus) with real bank SMS | 🟡 | in use by the author; automated tests run on Robolectric |
+| Real devices with live bank SMS | 🟡 | Verified manually on a OnePlus device; automated tests run on Robolectric |
 
-## Next steps
+## Planned
 
-1. ⬜ Publish on the Play Store (removes the Play Protect install warning for SMS apps).
-2. ⬜ More bank templates (Canara, Bank of Baroda, PNB, Union, Yes Bank) from anonymised samples.
+1. ⬜ Publish on the Google Play Store.
+2. ⬜ More bank templates (Canara, Bank of Baroda, PNB, Union, Yes Bank) based on anonymised samples.
 3. ⬜ Monthly report screen with a category chart.
 4. ⬜ Optional app lock (fingerprint).
