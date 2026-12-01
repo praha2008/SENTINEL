@@ -18,7 +18,7 @@ import java.time.ZoneId
 
 /**
  * Everything the app knows, as one readable JSON file. The user saves it wherever they like
- * (Drive, WhatsApp to themselves...) and can restore it on a new phone.
+ * (cloud storage, email or a computer) and can restore it on a new phone.
  * Amounts are decimal strings ("180.00") so the file is readable and exact.
  */
 data class Snapshot(
