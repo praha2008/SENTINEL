@@ -1,5 +1,7 @@
 # SENTINEL
 
+[![CI](https://github.com/praha2008/SENTINEL/actions/workflows/ci.yml/badge.svg)](https://github.com/praha2008/SENTINEL/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/praha2008/SENTINEL)](../../releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **A personal expense tracker that lives entirely on your Android phone, like a notepad for your money.**
 When your bank's SMS arrives it asks *"You spent ₹300 at Geetham, right?"*, keeps your own monthly
 limit, tracks who owes whom, and lets you scan a UPI QR to see *"you'll still have ₹2,600"* before
@@ -7,7 +9,7 @@ paying in GPay or Navi. No account, no server, and no internet permission.
 
 Kotlin · Jetpack Compose · Room · WorkManager · CameraX + ZXing · 64 automated tests
 
-**Install:** download the APK from [Releases](../../releases) and follow [docs/INSTALL_ANDROID.md](docs/INSTALL_ANDROID.md).
+**Install:** download the APK from the [latest release](../../releases/latest) and follow [docs/INSTALL_ANDROID.md](docs/INSTALL_ANDROID.md).
 
 ![SENTINEL on a phone](docs/screenshots/android/showcase.png)
 
@@ -26,6 +28,16 @@ Kotlin · Jetpack Compose · Room · WorkManager · CameraX + ZXing · 64 automa
 | **Scan & Pay** | Scan any UPI QR (or pick a friend, type a UPI id or a mobile number), enter the amount and see *"You'll still have ₹2,600"* before paying. Then it opens GPay, Navi or any UPI app with everything filled in. For a mobile number it opens the payment as `number@upi` (the app shows whose number it is before the PIN), with a copy-the-number fallback. SENTINEL never moves money itself. |
 | **Backup & reset** | Save a backup file anywhere (Drive, WhatsApp to yourself), restore it on a new phone, or reset everything. |
 | **Two looks** | *Spider*: dark with red and blue, an animated web, and a small web that shoots open wherever you touch. *JARVIS*: navy and cyan HUD rings. |
+
+## Screenshots
+
+| Home | Spends | Scan & Pay | Friend |
+|---|---|---|---|
+| ![Home](docs/screenshots/android/02-home.png) | ![Spends](docs/screenshots/android/03-spends.png) | ![Scan & Pay](docs/screenshots/android/08-scan-pay.png) | ![Friend](docs/screenshots/android/06-friend.png) |
+
+| Pay a number | Edit a record | Settings | JARVIS theme |
+|---|---|---|---|
+| ![Pay a mobile number](docs/screenshots/android/08b-pay-mobile.png) | ![Edit](docs/screenshots/android/04-edit.png) | ![Settings](docs/screenshots/android/09-settings.png) | ![JARVIS](docs/screenshots/android/10-home-jarvis.png) |
 
 ## Privacy
 
