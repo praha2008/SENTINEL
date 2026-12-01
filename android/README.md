@@ -17,7 +17,7 @@ No account, no server, and no internet permission.
 | **Your own limit** | Everyone sets their own monthly limit and the day their month restarts (allowance or salary day). Home shows what's left, a safe amount for today, and whether you're spending faster than planned. |
 | **Full control** | Add, edit and delete any record: amount, type, payee, category, date, note, who it was for. Rename a payee once (*"call this UPI id Geetham"*) and later payments use that name. |
 | **Friends & splits** | Split a bill equally, record "a friend paid for me", lend, borrow, settle up. SENTINEL reminds you every few days about money you owe or are owed, and mentions it when you spend (*"And you already owe Rahul ₹200."*). |
-| **Scan & Pay** | Scan any UPI QR (or pick a friend, type a UPI id or a mobile number), enter the amount and see *"You'll still have ₹2,600"* before paying. Then it opens GPay, Navi or any UPI app with everything filled in. SENTINEL never moves money itself. |
+| **Scan & Pay** | Scan any UPI QR (or pick a friend, type a UPI id or a mobile number), enter the amount and see *"You'll still have ₹2,600"* before paying. Then it opens GPay, Navi or any UPI app with everything filled in. For a mobile number it opens the payment as `number@upi` (the app shows whose number it is before the PIN), with a copy-the-number fallback. SENTINEL never moves money itself. |
 | **Backup & reset** | Save a backup file anywhere (Drive, WhatsApp to yourself), restore it on a new phone, or reset everything. |
 | **Two looks** | *Spider*: dark with red and blue, an animated web, and a small web that shoots open wherever you touch. *JARVIS*: navy and cyan HUD rings. |
 
@@ -70,7 +70,7 @@ Requirements: JDK 17+, Android SDK 35 (Android Studio sets this up).
 
 ```bash
 cd android
-./gradlew :core:test                # 47 pure-Kotlin tests, no Android needed
+./gradlew :core:test                # 48 pure-Kotlin tests, no Android needed
 ./gradlew :app:testDebugUnitTest    # 16 Robolectric tests: database, SMS → notification → Yes/No, every screen
 ./gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease      # signed with your key if keystore.properties exists

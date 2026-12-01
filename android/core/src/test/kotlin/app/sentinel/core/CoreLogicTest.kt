@@ -25,6 +25,7 @@ import app.sentinel.core.model.Txn
 import app.sentinel.core.money.Paise
 import app.sentinel.core.sms.SmsParser
 import app.sentinel.core.upi.Upi
+import app.sentinel.core.upi.UpiTarget
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.Test
@@ -271,5 +272,11 @@ class CoreLogicTest {
         val dec = Periods.monthly(LocalDate.of(2026, 12, 1))
         val fresh = BudgetEngine.compute(LocalDate.of(2026, 12, 1), dec, r(3000), Paise.ZERO, null, Paise.ZERO, Paise.ZERO)
         assertEquals("₹3,000 left to spend", Guide.hourly(fresh, emptyMap(), emptyMap()).first)
+    }
+
+    @Test fun `paying a mobile number uses its number at upi id`() {
+        val t = UpiTarget(Upi.phoneVpa("9876543210"), "Rahul")
+        assertEquals("upi://pay?pa=9876543210%40upi&pn=Rahul&am=200.00&cu=INR&tn=SENTINEL", Upi.payUri(t, r(200), "SENTINEL"))
+        assertFailsWith<IllegalArgumentException> { Upi.phoneVpa("12345") }
     }
 }
