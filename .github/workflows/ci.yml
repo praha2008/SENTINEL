@@ -98,7 +98,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Core logic tests
         run: ./gradlew :core:test --console=plain
-      - name: App tests (Robolectric: database, SMS to notification flow, every screen)
+      - name: App tests (Robolectric - database, SMS to notification flow, every screen)
         run: ./gradlew :app:testDebugUnitTest --console=plain
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --console=plain
