@@ -26,6 +26,17 @@ object Upi {
 
     fun isValidVpa(s: String) = VPA.matches(s.trim())
 
+    /**
+     * UPI links only take a UPI id, not a phone number. "98765 43210@upi" is the UPI id NPCI's
+     * BHIM gives every number registered on it, and many apps resolve it, so it is the best
+     * direct link for paying a mobile number. The UPI app shows the registered name before the
+     * PIN, and the screen offers "copy number and open the app" when the app can't find it.
+     */
+    fun phoneVpa(tenDigits: String): String {
+        require(tenDigits.length == 10 && tenDigits.all(Char::isDigit)) { "Need a 10-digit mobile number" }
+        return "$tenDigits@upi"
+    }
+
     /** Reads a scanned QR. Accepts "upi://pay?..." (any case) or a bare UPI id. Null if it isn't UPI. */
     fun parse(raw: String): UpiTarget? {
         val text = raw.trim()

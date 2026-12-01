@@ -8,7 +8,7 @@ GPay or Navi.
 ![SENTINEL on Android](docs/screenshots/android/showcase.png)
 
 - **Android app** ([`android/`](android/README.md)): offline, no account, no internet permission.
-  Kotlin, Jetpack Compose, Room, WorkManager, CameraX + ZXing. 63 automated tests, including
+  Kotlin, Jetpack Compose, Room, WorkManager, CameraX + ZXing. 64 automated tests, including
   an SMS-notification → Yes/No flow and a test that renders every screen.
   Install steps: [docs/INSTALL_ANDROID.md](docs/INSTALL_ANDROID.md).
 - **Web edition** (below): the same money logic as a full-stack app, with a FastAPI + PostgreSQL
@@ -339,3 +339,7 @@ docs/               architecture, data model, API reference, TODO, screenshots
 scripts/            e2e.cjs, screenshots.cjs, API/ER doc generators
 docker-compose.yml  full stack · .env.example · .github/workflows/ci.yml
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
