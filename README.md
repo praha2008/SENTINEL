@@ -13,6 +13,15 @@ Kotlin · Jetpack Compose · Room · WorkManager · CameraX + ZXing · 64 automa
 
 ![SENTINEL on a phone](docs/screenshots/android/showcase.png)
 
+## Why I built this
+
+Every month I had the same question: where did my money go? I pay with GPay, receive money on
+Navi, and my bank sends its own SMS, so my spending is spread across three apps and none of them
+tells me how much I have left for the month. When I split a bill with friends, I lose track of
+who paid me back. SENTINEL puts all of it in one place on the phone: every payment in or out,
+from any app, checked with a quick Yes / No, counted against my own monthly limit, with friends'
+debts tracked until they're settled and a home-screen widget that shows what's left.
+
 ## What it does
 
 | | |
